@@ -24,6 +24,10 @@ Each action produces its own ELF. The on-chain scripts inspect the transaction a
 
 **Deployment matters.** The upstream NFT program binds to an Aggron class Type hash. A new Data2 NFT can mint with that [existing class](fixtures/README.md) in the local VM. A fresh Data2 class has a different identity and causes the NFT group to return 14. A deployment that changes this dependency needs an explicit new binding and separate validation. The project makes no claim about spending existing assets with a replacement Type.
 
+## Signed interoperability
+
+The [signed node experiment](docs/SIGNED.md) committed ten issuer and class operations across both builds. The signed NFT mint with a fresh Data2 parent fails with 14. An isolated signed VM test succeeds with the original Aggron code Cell. The separate [Developer and Architect replay](research/admission/README.md) reconstructs five committed transactions and that rejection control under its own compiler and deployment identities.
+
 ## Reproduce
 
 Use x86-64 Linux, rustup, Git, Bash, GNU coreutils, a C/C++ build toolchain, make, Perl, curl, xz, tar, jq and pkg-config. The initial build downloads pinned inputs. The runner checks the archived Aggron fixture locally.
@@ -31,6 +35,7 @@ Use x86-64 Linux, rustup, Git, Bash, GNU coreutils, a C/C++ build toolchain, mak
 ```sh
 rustup toolchain install 1.97.1 --profile minimal --component rustfmt,clippy
 ./scripts/check.sh
+./scripts/signed.sh
 CARGO_BUILD_JOBS=4 CARGO_PROFILE_DEV_DEBUG=0 cargo clippy --locked --all-targets -- -D warnings
 ```
 

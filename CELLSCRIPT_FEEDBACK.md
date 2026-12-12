@@ -17,3 +17,13 @@ The first relevant Lock input can precede the current Type group. The protocol d
 ## Deployment coupling · High · Interoperability constraint
 
 Compare `aggron-mint` with `data2-parent`. Both implementations return 0 with the original class and 14 with an independently deployed class. The reference hardcodes an Aggron Type hash. This is an upstream identity constraint. An integration tool should show the required dependency identity before proposing a recipe. Keep the same check in the executable. Any new class binding requires explicit protocol and deployment review.
+
+## Structural admission and execution · High · Integration guidance
+
+The [research ledger](research/admission/evidence.json) at compiler `c4a998a8` includes a 722-byte signed transaction with class and NFT Type groups. Both modes materialize the exact transaction. Their groups explicitly say `not-executed`. The node and the independent VM reject the parent identity with 14. Reproduce using [the runner](research/admission/README.md). This is the declared boundary of structural checking. Make a separate VM result conspicuous in SDK examples and wallet previews whenever business rules read raw Cells.
+
+## Compiler identity and host dependency · Low · Build guidance
+
+All three research ELFs differ from their public counterparts. The first issuer comparison yielded 16,608 public bytes and 16,368 research bytes. Reusing the original signatures or deployment descriptors would bind different scripts. The experiment uses separate deployments and checks the byte identity before materialization. Preserve the complete compiler and entry selection in migration manifests.
+
+Building the signed runner with its locked dependencies on `1f465296` also triggers a deprecation warning at `src/cli/commands.rs:1402` for `digest.as_slice()`. Use a slice reference in the CLI and include downstream host builds in the supported dependency matrix. The warning does not affect the VM verdicts.

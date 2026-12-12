@@ -13,4 +13,5 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install 1.97.1 --profile minimal --component rustfmt,clippy
       - run: ./scripts/check.sh
+      - run: ./scripts/signed.sh
       - run: CARGO_BUILD_JOBS=4 CARGO_PROFILE_DEV_DEBUG=0 cargo clippy --locked --all-targets -- -D warnings
