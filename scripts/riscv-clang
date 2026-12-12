@@ -6,6 +6,10 @@ args=()
 for flag in "$@"; do
   case "$flag" in
     --target=riscv64*|-march=rv64*|-mabi=lp64|-nostartfiles) ;;
+    BLAKE2/*/*.c)
+      # blake2b-rs needs only declarations. ckb-std builds the libc implementation.
+      libc="$(dirname "$0")/../target/oracle/vendor/ckb-std-0.9.0/dl-c-impl/ckb-c-stdlib/libc"
+      args+=(-DCKB_DECLARATION_ONLY "-I$libc" "$flag") ;;
     *) args+=("$flag") ;;
   esac
 done

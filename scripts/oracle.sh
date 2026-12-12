@@ -18,13 +18,13 @@ CARGO_TARGET_DIR="$PWD/target/host" cargo build --locked --manifest-path tools/o
 export OPENSSL_DIR="$(cat tools/openssl-host/prefix)" OPENSSL_STATIC=1
 cargo +1.97.1 vendor --locked --versioned-dirs --manifest-path .deps/nft/Cargo.toml "$base/vendor" \
     > "$base/home/config.toml"
-export CARGO_HOME="$base/home" CARGO_TARGET_DIR="$base/cargo" RUSTUP_HOME="$PWD/target/rustup"
+export CARGO_HOME="$base/home" CARGO_TARGET_DIR="$base/cargo-scoped-v1" RUSTUP_HOME="$PWD/target/rustup"
 if ! rustup target list --toolchain "$old" --installed 2>/dev/null | grep -Fxq "$arch"; then
   rustup toolchain install "$old" --profile minimal --target "$arch" --no-self-update
 fi
 export RUSTUP_TOOLCHAIN="$old"
 export TARGET_CC="$PWD/scripts/riscv-clang" TARGET_AR="$PWD/scripts/riscv-ar"
-export TARGET_CFLAGS="-DCKB_DECLARATION_ONLY -I$base/vendor/ckb-std-0.9.0/dl-c-impl/ckb-c-stdlib/libc"
+unset TARGET_CFLAGS
 export ZIG_GLOBAL_CACHE_DIR="$PWD/target/zig-cache"
 RUSTFLAGS="-C strip=symbols --remap-path-prefix=$PWD=/nft" cargo build \
     --locked --offline --release --manifest-path .deps/nft/Cargo.toml --target "$arch" \
