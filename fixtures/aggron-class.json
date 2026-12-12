@@ -1,0 +1,13 @@
+{
+  "capacity": "0x2557d707e00",
+  "lock": {
+    "args": "0xd1dbde9214a1cb1e377c9b643ae5c680de0cb95c",
+    "code_hash": "0x5c5069eb0857efc65e1bca0c07df34c31663b3622fd3876c876320fc9634e2a8",
+    "hash_type": "type"
+  },
+  "type": {
+    "args": "0x72236511c07cf52b9aec6a6e5bb955431d46acb91a01f5fc2f5524108da464fd",
+    "code_hash": "0x00000000000000000000000000000000000000000000000000545950455f4944",
+    "hash_type": "type"
+  }
+}

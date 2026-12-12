@@ -1,0 +1,7 @@
+# Attribution and maintenance
+
+Nervina Labs holds the [2021 MIT copyright](licenses/Nervina-MIT) on [ckb-nft-scripts](https://github.com/nervina-labs/ckb-nft-scripts). The repository history credits duanyytop, Dylan and Dylan Duan. [The selected commit](https://github.com/nervina-labs/ckb-nft-scripts/tree/88caddde5489ce019fab3e5f811eb4f869d7f139) supplies the unchanged Rust sources, tests and lockfile. The archived [Aggron class](fixtures/README.md) has an earlier deployment origin and the same license. The CellScript implementation preserves the reference business rules and identifiers for this experiment.
+
+The [CellScript compiler](https://github.com/CellScript-Labs/CellScript/tree/1f465296582894c0269e890a6fd05c8f9fc1e1b8) supplies the artifact checker and CKB-VM measurement modules under its [MIT license](licenses/CellScript-MIT). The build and measurement harnesses adapt MIT-licensed Grand Translation tooling from [Spore](https://github.com/CellScript-Labs/cellscript-spore) and [iCKB](https://github.com/CellScript-Labs/cellscript-ickb). The [new work](LICENSE) is MIT licensed. No upstream history is rewritten.
+
+The source pins, the reviewed digests in `scripts/`, the three entry names, the fixture provenance and the evidence in `docs/` form the maintenance baseline. A change of deployment hash, compiler revision, reference version or witness convention requires an explicit comparison. Retain the prior evidence and the reason for each new baseline in Git history. Access and ownership transfers require agreement from both teams.

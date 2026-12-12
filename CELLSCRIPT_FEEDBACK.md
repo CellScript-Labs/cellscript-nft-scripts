@@ -1,0 +1,19 @@
+# CellScript feedback for Nervina NFT scripts
+
+The [compiler pin](compiler.rev) is `1f465296582894c0269e890a6fd05c8f9fc1e1b8` with Rust 1.97.1. Run `./scripts/check.sh` for the [compiler inventory](docs/compiler.json) and [execution ledger](docs/measurements.json).
+
+## Stack depth on sibling groups · Medium · Performance
+
+Inspect `nft/aggron-batch`. The selected NFT group takes 108,591 Rust cycles and 74,267 native cycles. Observed stack grows from 3,632 to 8,368 bytes. Peak stack across each of the three suites is higher in the native arm. These are cross-language measurements. A historical compiler regression has not been established. Compare identical-source builds with frame reuse and inlining controls. Retain the same exits, exact parent binding and transaction-level evidence.
+
+## Direct and inherited CellDep reads · Medium · Tooling
+
+After `cargo run --locked`, inspect `target/artifacts/nft-type.meta.json`. The action’s `ckb_script_group.cell_dep_sources` is empty. Its EffectFacts contain both dependency Lock and Type reads. The private function `approved` has the concrete CellDep 0 runtime accesses. An integrator using only the action group summary can miss the dependency. The compiler driver verifies the resolved provenance and both effects. Document the scope of the direct source list and expose the transitive view prominently in SDK output. The independent checker and VM results agree within their measured scope.
+
+## Witness validation in a Type group · Medium · API design
+
+The first relevant Lock input can precede the current Type group. The protocol distinguishes absent lock bytes, present empty bytes and malformed optional fields. Reproduce with `same-lock-first`, `same-lock-last`, `some-empty` and `malformed-output-len`. The raw source API handles all cases but this implementation performs offset and length checks in `bytes_opt` and `lock_present`. A reusable strict Molecule view preserving presence and caller-selected rejection behavior could reduce duplicated work. Retain untyped transport for other slots.
+
+## Deployment coupling · High · Interoperability constraint
+
+Compare `aggron-mint` with `data2-parent`. Both implementations return 0 with the original class and 14 with an independently deployed class. The reference hardcodes an Aggron Type hash. This is an upstream identity constraint. An integration tool should show the required dependency identity before proposing a recipe. Keep the same check in the executable. Any new class binding requires explicit protocol and deployment review.

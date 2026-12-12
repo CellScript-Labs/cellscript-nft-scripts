@@ -1,0 +1,518 @@
+// SPDX-License-Identifier: MIT
+// Independent CellScript implementation of the Nervina Labs NFT scripts (MIT).
+// Each action is selected as a separate, witness-free Type entry.
+module nervina::collectibles;
+
+const ARGS: u64 = 53;   // Molecule Script prefix, including the Bytes count
+const ENCODING: u64 = 4;
+const ISSUER_DATA: u64 = 5;
+const ISSUER_COUNT: u64 = 6;
+const BAD_ARGS: u64 = 7;
+const CLASS_COUNT: u64 = 8;
+const SET_COUNT: u64 = 9;
+const ISSUER_IN_USE: u64 = 10;
+const VERSION: u64 = 11;
+const CLASS_DATA: u64 = 12;
+const CLASS_LIMIT: u64 = 13;
+const CLASS_CELLS: u64 = 14;
+const ISSUED: u64 = 15;
+const CLASS_IMMUTABLE: u64 = 16;
+const CLASS_IN_USE: u64 = 17;
+const CLASS_ID: u64 = 18;
+const TOKEN_DATA: u64 = 19;
+const TOKEN_CELLS: u64 = 20;
+const TOKEN_ID: u64 = 21;
+const CLASS_POLICY: u64 = 22;
+const CHARACTERISTIC: u64 = 23;
+const CONFIGURATION: u64 = 24;
+const UNCLAIM: u64 = 25;
+const UNLOCK: u64 = 26;
+const CLAIM_DENIED: u64 = 27;
+const LOCK_DENIED: u64 = 28;
+const EARLY_TRANSFER: u64 = 29;
+const LATE_TRANSFER: u64 = 30;
+const EXT_LENGTH: u64 = 31;
+const EXT_PREFIX: u64 = 32;
+const EARLY_BURN: u64 = 33;
+const LATE_BURN: u64 = 34;
+const LOCKED_CLAIM: u64 = 35;
+const LOCKED_TRANSFER: u64 = 36;
+const LOCKED_APPEND: u64 = 37;
+const LOCKED_BURN: u64 = 38;
+const LOCKED_CHANGE: u64 = 39;
+const NO_LOCK_WITNESS: u64 = 40;
+
+// Cell positions are absolute. The transaction can contain other script groups.
+private fn first_position(old: bool) -> u64 {
+    let identity = ckb::current_script_hash();
+    if old {
+        let n = ckb::cell_count(source::input(0));
+        for i in 0..n {
+            let cell = source::input(i);
+            if ckb::cell_has_type(cell) && ckb::cell_type_hash(cell) == identity { return i; }
+        }
+        return n;
+    }
+    let n = ckb::cell_count(source::output(0));
+    for i in 0..n {
+        let cell = source::output(i);
+        if ckb::cell_has_type(cell) && ckb::cell_type_hash(cell) == identity { return i; }
+    }
+    return n;
+}
+
+private fn size(old: bool, i: u64) -> u64 {
+    if old { return ckb::cell_data_size(source::input(i)); }
+    return ckb::cell_data_size(source::output(i));
+}
+
+private fn octet(old: bool, i: u64, pos: u64) -> u64 {
+    if old { return ckb::cell_data_u8(source::input(i), pos); }
+    return ckb::cell_data_u8(source::output(i), pos);
+}
+
+private fn be16(old: bool, i: u64, pos: u64) -> u64 {
+    return octet(old, i, pos) * 256 + octet(old, i, pos + 1);
+}
+
+private fn be32(old: bool, i: u64, pos: u64) -> u64 {
+    return be16(old, i, pos) * 65536 + be16(old, i, pos + 2);
+}
+
+private fn span_end(old: bool, i: u64, pos: u64) -> u64 {
+    return pos + 2 + be16(old, i, pos);
+}
+
+// The lock group starts at the first input with the same complete Lock.
+// The Type script checks WitnessArgs shape and presence. Lock verification
+// remains the responsibility of the spending Lock.
+private fn bytes_opt(i: u64, start: u64, end: u64) -> bool {
+    if start == end { return true; }
+    if start + 4 > end { return false; }
+    return witness::u32_le(source::input(i), start) + start + 4 == end;
+}
+
+private fn lock_present(i: u64) -> bool {
+    if i >= witness::count() { return false; }
+    let w = source::input(i);
+    let n = witness::size(w);
+    if n < 20 { return false; }
+    if witness::u32_le(w, 0) != n || witness::u32_le(w, 4) != 16 { return false; }
+    let a = witness::u32_le(w, 8);
+    let b = witness::u32_le(w, 12);
+    if a < 20 || a > b || b > n { return false; }
+    return bytes_opt(i, 16, a) && bytes_opt(i, a, b) && bytes_opt(i, b, n);
+}
+
+private fn witness_status(before: u64) -> u64 {
+    let owner = ckb::cell_lock_hash(source::input(before));
+    for i in 0..(before + 1) {
+        if ckb::cell_lock_hash(source::input(i)) == owner {
+            if !lock_present(i) { return NO_LOCK_WITNESS; }
+            return 0;
+        }
+    }
+    return ENCODING;
+}
+
+// Issuer identity commits to all 44 bytes of the first packed CellInput
+// and the little-endian absolute output index.
+private struct IdPreimage has copy, drop, store, fixed, serializable, non_linear {
+    since_value: u64,
+    previous_tx: Hash,
+    previous_index: u32,
+    output_index: u64,
+}
+
+private fn issuer_id(index: u64) -> bool {
+    let first = source::input(0);
+    let preimage = new IdPreimage {
+        since_value: ckb::input_since_at(first),
+        previous_tx: ckb::input_out_point_tx_hash(first),
+        previous_index: ckb::input_out_point_index(first),
+        output_index: index,
+    };
+    let id = ckb::hash_data_packed(preimage).0;
+    for i in 0..20 {
+        if ckb::cell_type_u8(source::output(index), ARGS + i) != id[i] as u64 { return false; }
+    }
+    return true;
+}
+
+private fn valid_issuer(old: bool, i: u64) -> u64 {
+    let length = size(old, i);
+    if length < 11 { return ISSUER_DATA; }
+    if octet(old, i, 0) != 0 { return VERSION; }
+    if span_end(old, i, 9) > length { return ISSUER_DATA; }
+    return 0;
+}
+
+public action issuer() -> u64 {
+    let ins = ckb::cell_count(source::group_input(0));
+    let outs = ckb::cell_count(source::group_output(0));
+    if ins == 0 {
+        if ckb::cell_type_size(source::group_output(0)) != ARGS + 20 { return BAD_ARGS; }
+        if outs != 1 { return ISSUER_COUNT; }
+        let created = first_position(false);
+        if !issuer_id(created) { return BAD_ARGS; }
+        let error = valid_issuer(false, created);
+        if error != 0 { return error; }
+        if be32(false, created, 1) != 0 { return CLASS_COUNT; }
+        if be32(false, created, 5) != 0 { return SET_COUNT; }
+        return 0;
+    }
+    if ckb::cell_type_size(source::group_input(0)) != ARGS + 20 { return BAD_ARGS; }
+    if ins != 1 || outs > 1 { return ISSUER_COUNT; }
+    let before = first_position(true);
+    let auth = witness_status(before);
+    if auth != 0 { return auth; }
+    let first_error = valid_issuer(true, before);
+    if first_error != 0 { return first_error; }
+    let classes = be32(true, before, 1);
+    let sets = be32(true, before, 5);
+    if outs == 0 {
+        if classes != 0 || sets != 0 { return ISSUER_IN_USE; }
+        return 0;
+    }
+    let after = first_position(false);
+    let second_error = valid_issuer(false, after);
+    if second_error != 0 { return second_error; }
+    if be32(false, after, 5) < sets { return SET_COUNT; }
+    if be32(false, after, 1) < classes { return CLASS_COUNT; }
+    return 0;
+}
+// A family consists of sibling scripts under one parent. The exact script
+// group still selects the first input and output used for data checks.
+private fn current_arg(has_input: bool, pos: u64) -> u64 {
+    if has_input { return ckb::cell_type_u8(source::group_input(0), ARGS + pos); }
+    return ckb::cell_type_u8(source::group_output(0), ARGS + pos);
+}
+
+private fn correct_width(has_input: bool, width: u64) -> bool {
+    if has_input { return ckb::cell_type_size(source::group_input(0)) == ARGS + width; }
+    return ckb::cell_type_size(source::group_output(0)) == ARGS + width;
+}
+
+private fn same_program(has_input: bool, code: Hash, kind: u64) -> bool {
+    if has_input {
+        let cell = source::group_input(0);
+        return ckb::cell_type_code_hash(cell) == code && ckb::cell_type_hash_type(cell) as u64 == kind;
+    }
+    let cell = source::group_output(0);
+    return ckb::cell_type_code_hash(cell) == code && ckb::cell_type_hash_type(cell) as u64 == kind;
+}
+
+private fn sibling_input(has_input: bool, i: u64, prefix: u64) -> bool {
+    let cell = source::input(i);
+    if !ckb::cell_has_type(cell) { return false; }
+    if ckb::cell_type_size(cell) != ARGS + prefix + 4 { return false; }
+    if ckb::cell_type_hash(cell) == ckb::current_script_hash() { return true; }
+    if !same_program(has_input, ckb::cell_type_code_hash(cell), ckb::cell_type_hash_type(cell) as u64) { return false; }
+    for j in 0..prefix {
+        if ckb::cell_type_u8(cell, ARGS + j) != current_arg(has_input, j) { return false; }
+    }
+    return true;
+}
+
+private fn sibling_output(has_input: bool, i: u64, prefix: u64) -> bool {
+    let cell = source::output(i);
+    if !ckb::cell_has_type(cell) { return false; }
+    if ckb::cell_type_size(cell) != ARGS + prefix + 4 { return false; }
+    if ckb::cell_type_hash(cell) == ckb::current_script_hash() { return true; }
+    if !same_program(has_input, ckb::cell_type_code_hash(cell), ckb::cell_type_hash_type(cell) as u64) { return false; }
+    for j in 0..prefix {
+        if ckb::cell_type_u8(cell, ARGS + j) != current_arg(has_input, j) { return false; }
+    }
+    return true;
+}
+
+private fn family_inputs(has_input: bool, prefix: u64) -> u64 {
+    let mut total: u64 = 0;
+    let n = ckb::cell_count(source::input(0));
+    for i in 0..n {
+        if sibling_input(has_input, i, prefix) { total += 1; }
+    }
+    return total;
+}
+
+private fn family_outputs(has_input: bool, prefix: u64) -> u64 {
+    let mut total: u64 = 0;
+    let n = ckb::cell_count(source::output(0));
+    for i in 0..n {
+        if sibling_output(has_input, i, prefix) { total += 1; }
+    }
+    return total;
+}
+
+// Creation allocates consecutive big-endian IDs in absolute output order.
+private fn allocation(prefix: u64, start: u64, end: u64, count_error: u64, id_error: u64) -> u64 {
+    let mut ordered = true;
+    let mut expected = start;
+    let n = ckb::cell_count(source::output(0));
+    for i in 0..n {
+        if sibling_output(false, i, prefix) {
+            let mut id: u64 = 0;
+            for j in 0..4 {
+                id = id * 256 + ckb::cell_type_u8(source::output(i), ARGS + prefix + j);
+            }
+            if id != expected { ordered = false; }
+            expected += 1;
+        }
+    }
+    if expected != end { return count_error; }
+    if !ordered { return id_error; }
+    return 0;
+}
+
+private fn issuer_prefix(has_input: bool, identity: Hash) -> bool {
+    let raw = identity.0;
+    for j in 0..20 {
+        if raw[j] as u64 != current_arg(has_input, j) { return false; }
+    }
+    return true;
+}
+
+// A class has three mandatory length-prefixed fields, then an opaque tail.
+private fn valid_class(old: bool, i: u64) -> u64 {
+    let n = size(old, i);
+    if n < 16 { return CLASS_DATA; }
+    if octet(old, i, 0) != 0 { return VERSION; }
+    let total = be32(old, i, 1);
+    if total > 0 && be32(old, i, 5) > total { return CLASS_LIMIT; }
+    let description = span_end(old, i, 10);
+    if description + 2 > n { return CLASS_DATA; }
+    let renderer = span_end(old, i, description);
+    if renderer + 2 > n { return CLASS_DATA; }
+    if span_end(old, i, renderer) > n { return CLASS_DATA; }
+    return 0;
+}
+
+private fn create_class() -> u64 {
+    let created = first_position(false);
+    let error = valid_class(false, created);
+    if error != 0 { return error; }
+    if be32(false, created, 5) != 0 { return ISSUED; }
+    let ins = ckb::cell_count(source::input(0));
+    let mut parent = ins;
+    for i in 0..ins {
+        let cell = source::input(i);
+        if ckb::cell_has_type(cell) && issuer_prefix(false, ckb::cell_type_hash(cell)) {
+            if parent != ins { return ISSUER_COUNT; }
+            parent = i;
+        }
+    }
+    if parent == ins { return ISSUER_COUNT; }
+    let input_error = valid_issuer(true, parent);
+    if input_error != 0 { return input_error; }
+    let start = be32(true, parent, 1);
+    let outs = ckb::cell_count(source::output(0));
+    for i in 0..outs {
+        let cell = source::output(i);
+        if ckb::cell_has_type(cell) && issuer_prefix(false, ckb::cell_type_hash(cell)) {
+            let output_error = valid_issuer(false, i);
+            if output_error != 0 { return output_error; }
+            let end = be32(false, i, 1);
+            if end <= start { return CLASS_COUNT; }
+            return allocation(20, start, end, CLASS_CELLS, CLASS_ID);
+        }
+    }
+    return ISSUER_DATA;
+}
+
+private fn same_bytes(before: u64, after: u64, start: u64, end: u64) -> bool {
+    let mut i = start;
+    while i + 8 <= end {
+        if ckb::cell_data_u64_le(source::input(before), i) != ckb::cell_data_u64_le(source::output(after), i) { return false; }
+        i += 8;
+    }
+    while i < end {
+        if octet(true, before, i) != octet(false, after, i) { return false; }
+        i += 1;
+    }
+    return true;
+}
+
+public action class() -> u64 {
+    let has_input = ckb::cell_count(source::group_input(0)) > 0;
+    if !correct_width(has_input, 24) { return BAD_ARGS; }
+    let ins = family_inputs(has_input, 20);
+    if ins == 0 { return create_class(); }
+    let outs = family_outputs(has_input, 20);
+    if outs > 0 && ins != outs { return CLASS_CELLS; }
+    if !has_input { return ENCODING; }
+    let before = first_position(true);
+    let auth = witness_status(before);
+    if auth != 0 { return auth; }
+    let input_error = valid_class(true, before);
+    if input_error != 0 { return input_error; }
+    let issued = be32(true, before, 5);
+    if outs == 0 {
+        if issued != 0 { return CLASS_IN_USE; }
+        return 0;
+    }
+    if ckb::cell_count(source::group_output(0)) == 0 { return CLASS_DATA; }
+    let after = first_position(false);
+    let output_error = valid_class(false, after);
+    if output_error != 0 { return output_error; }
+    if be32(false, after, 5) < issued { return ISSUED; }
+    if be32(true, before, 1) != be32(false, after, 1) { return CLASS_IMMUTABLE; }
+    let renderer = span_end(true, before, span_end(true, before, 10));
+    if renderer != span_end(false, after, span_end(false, after, 10)) { return CLASS_IMMUTABLE; }
+    if !same_bytes(before, after, 9, renderer) { return CLASS_IMMUTABLE; }
+    return 0;
+}
+// The external class contract in the pinned helper is identified by its
+// Aggron code Cell Type hash. An arbitrary local class cannot substitute.
+private fn class_code() -> Hash {
+    return Hash::from_bytes(b"\x09\x5b\x8c\x0b\x4e\x51\xa4\x5f\x95\x3a\xcd\x1f\xcd\x1e\x39\x48\x9f\x26\x75\xb4\xbc\x94\xe7\xaf\x27\xbb\x38\x95\x87\x90\xe3\xfc");
+}
+
+private fn parent_input(i: u64) -> bool {
+    let cell = source::input(i);
+    if !ckb::cell_has_type(cell) { return false; }
+    if ckb::cell_type_size(cell) != ARGS + 24 { return false; }
+    if ckb::cell_type_code_hash(cell) != class_code() || ckb::cell_type_hash_type(cell) as u64 != 1 { return false; }
+    for j in 0..24 {
+        if ckb::cell_type_u8(cell, ARGS + j) != current_arg(false, j) { return false; }
+    }
+    return true;
+}
+
+private fn parent_output(i: u64) -> bool {
+    let cell = source::output(i);
+    if !ckb::cell_has_type(cell) { return false; }
+    if ckb::cell_type_size(cell) != ARGS + 24 { return false; }
+    if ckb::cell_type_code_hash(cell) != class_code() || ckb::cell_type_hash_type(cell) as u64 != 1 { return false; }
+    for j in 0..24 {
+        if ckb::cell_type_u8(cell, ARGS + j) != current_arg(false, j) { return false; }
+    }
+    return true;
+}
+
+private fn valid_token(old: bool, i: u64) -> u64 {
+    if size(old, i) < 11 { return TOKEN_DATA; }
+    if octet(old, i, 0) != 0 { return VERSION; }
+    return 0;
+}
+
+private fn mint() -> u64 {
+    let ins = ckb::cell_count(source::input(0));
+    let mut parent = ins;
+    for i in 0..ins {
+        if parent_input(i) {
+            if parent != ins { return CLASS_CELLS; }
+            parent = i;
+        }
+    }
+    if parent == ins { return CLASS_CELLS; }
+    let input_error = valid_class(true, parent);
+    if input_error != 0 { return input_error; }
+    let start = be32(true, parent, 5);
+    let outs = ckb::cell_count(source::output(0));
+    for i in 0..outs {
+        if parent_output(i) {
+            let output_error = valid_class(false, i);
+            if output_error != 0 { return output_error; }
+            let end = be32(false, i, 5);
+            if end <= start { return ISSUED; }
+            let created = first_position(false);
+            let error = valid_token(false, created);
+            if error != 0 { return error; }
+            if octet(false, created, 9) != octet(true, parent, 9) { return CLASS_POLICY; }
+            return allocation(24, start, end, TOKEN_CELLS, TOKEN_ID);
+        }
+    }
+    return CLASS_DATA;
+}
+
+// Approval is positional. The first dependency must have the Lock of
+// absolute input zero and the correct issuer or class identity.
+private fn approved() -> bool {
+    let authority = source::cell_dep(0);
+    if ckb::cell_lock_hash(authority) != ckb::cell_lock_hash(source::input(0)) { return false; }
+    if !ckb::cell_has_type(authority) { return false; }
+    if issuer_prefix(true, ckb::cell_type_hash(authority)) { return true; }
+    if ckb::cell_type_size(authority) != ARGS + 24 { return false; }
+    if ckb::cell_type_code_hash(authority) != class_code() || ckb::cell_type_hash_type(authority) as u64 != 1 { return false; }
+    for j in 0..24 {
+        if ckb::cell_type_u8(authority, ARGS + j) != current_arg(true, j) { return false; }
+    }
+    return true;
+}
+
+private fn burn(before: u64) -> u64 {
+    if approved() { return 0; }
+    let input_error = valid_token(true, before);
+    if input_error != 0 { return input_error; }
+    let policy = octet(true, before, 9);
+    let state = octet(true, before, 10);
+    if (state & 2) != 0 { return LOCKED_BURN; }
+    if (state & 1) == 0 {
+        if (policy & 64) != 0 { return EARLY_BURN; }
+    } else {
+        if (policy & 128) != 0 { return LATE_BURN; }
+    }
+    return 0;
+}
+
+private fn update_token(before: u64, after: u64) -> u64 {
+    let input_error = valid_token(true, before);
+    if input_error != 0 { return input_error; }
+    let output_error = valid_token(false, after);
+    if output_error != 0 { return output_error; }
+    let policy = octet(true, before, 9);
+    let state = octet(true, before, 10);
+    let claimed = (state & 1) != 0;
+    let locked = (state & 2) != 0;
+    if !same_bytes(before, after, 1, 9) {
+        if (policy & 8) != 0 { return CHARACTERISTIC; }
+        if locked { return LOCKED_CHANGE; }
+    }
+    if policy != octet(false, after, 9) { return CONFIGURATION; }
+    if !approved() {
+        let next_state = octet(false, after, 10);
+        let next_claimed = (next_state & 1) != 0;
+        let next_locked = (next_state & 2) != 0;
+        if !claimed && next_claimed {
+            if locked { return LOCKED_CLAIM; }
+            if (policy & 1) != 0 { return CLAIM_DENIED; }
+        }
+        if claimed && !next_claimed { return UNCLAIM; }
+        if !locked && next_locked && (policy & 2) != 0 { return LOCK_DENIED; }
+        if locked && !next_locked { return UNLOCK; }
+    }
+    if ckb::cell_lock_hash(source::input(before)) != ckb::cell_lock_hash(source::output(after)) {
+        if locked { return LOCKED_TRANSFER; }
+        if !claimed && (policy & 16) != 0 { return EARLY_TRANSFER; }
+        if claimed && (policy & 32) != 0 { return LATE_TRANSFER; }
+    }
+
+    let original = size(true, before);
+    let updated = size(false, after);
+    // The pinned validator permits same-length replacements when bit 2
+    // is set. With bit 2 clear, the old suffix must be a prefix of the new.
+    if (policy & 4) != 0 {
+        if original != updated { return EXT_LENGTH; }
+        return 0;
+    }
+    if updated < original { return EXT_LENGTH; }
+    if !same_bytes(before, after, 11, original) { return EXT_PREFIX; }
+    if updated > original && locked { return LOCKED_APPEND; }
+    return 0;
+}
+
+public action nft() -> u64 {
+    let has_input = ckb::cell_count(source::group_input(0)) > 0;
+    if !correct_width(has_input, 28) { return BAD_ARGS; }
+    let ins = family_inputs(has_input, 24);
+    if ins == 0 { return mint(); }
+    let outs = family_outputs(has_input, 24);
+    if outs > 0 && ins != outs { return TOKEN_CELLS; }
+    if !has_input { return ENCODING; }
+    let before = first_position(true);
+    let auth = witness_status(before);
+    if auth != 0 { return auth; }
+    if outs == 0 { return burn(before); }
+    if ckb::cell_count(source::group_output(0)) == 0 { return TOKEN_DATA; }
+    return update_token(before, first_position(false));
+}
