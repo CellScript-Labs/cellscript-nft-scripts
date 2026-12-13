@@ -1,5 +1,7 @@
 # Nervina NFT scripts in CellScript
 
+**[0.40 signed deployment](research/current/)** — Both modes reconstruct six transactions. Five are committed. The mint attempt still receives exit 14 from the node. Structural admission alone gives no guarantee of a valid mint.
+
 An independent research implementation of [Nervina Labs’ CKB NFT scripts](https://github.com/nervina-labs/ckb-nft-scripts/tree/88caddde5489ce019fab3e5f811eb4f869d7f139), by Dylan Duan and contributors. The Rust reference is `88caddde`, version 0.4.0. The [original license](licenses/Nervina-MIT) and [new code license](LICENSE) are MIT.
 
 The three [CellScript actions](src/contracts.cell) implement the issuer, class and NFT Type scripts. Both builds pass all **71 unchanged upstream tests**. A separate comparison runs **124 pairs** in CKB-VM. All agree on the expected accept or reject decision and selected Type exit code. This evidence covers specific transactions. Production replacement requires separate review.

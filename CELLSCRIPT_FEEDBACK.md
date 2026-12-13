@@ -27,3 +27,7 @@ The [research ledger](research/admission/evidence.json) at compiler `c4a998a8` i
 All three research ELFs differ from their public counterparts. The first issuer comparison yielded 16,608 public bytes and 16,368 research bytes. Reusing the original signatures or deployment descriptors would bind different scripts. The experiment uses separate deployments and checks the byte identity before materialization. Preserve the complete compiler and entry selection in migration manifests.
 
 Building the signed runner with its locked dependencies on `1f465296` also triggers a deprecation warning at `src/cli/commands.rs:1402` for `digest.as_slice()`. Use a slice reference in the CLI and include downstream host builds in the supported dependency matrix. The warning does not affect the VM verdicts.
+
+## 0.40 deployment identity · high migration impact
+
+Run [the signed replay](research/current/) on `b52e7e278` and compare with `c4a998a8`. The original signed archive binds a different executable. Keeping that check requires deploying the changed code and signing again. Issuer and class keep their ELF lengths despite new hashes. The NFT program shrinks by 72 bytes. Both modes reconstruct six transactions. Five are committed. The mint attempt still receives exit 14 from the node. Structural admission alone gives no guarantee of a valid mint. Retain the original code references for existing Cells and compare hashes during deployment review.

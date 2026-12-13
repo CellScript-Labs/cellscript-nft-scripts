@@ -1,0 +1,31 @@
+{
+  "programs": [
+    {
+      "name": "issuer",
+      "previous_bytes": 16368,
+      "current_bytes": 16368,
+      "delta": 0,
+      "same_elf": false,
+      "proof_records": 50
+    },
+    {
+      "name": "class",
+      "previous_bytes": 11968,
+      "current_bytes": 11968,
+      "delta": 0,
+      "same_elf": false,
+      "proof_records": 92
+    },
+    {
+      "name": "nft",
+      "previous_bytes": 16488,
+      "current_bytes": 16416,
+      "delta": -72,
+      "same_elf": false,
+      "proof_records": 117
+    }
+  ],
+  "transactions": 6,
+  "admitted_per_mode": 6,
+  "outside_admission": 0
+}
