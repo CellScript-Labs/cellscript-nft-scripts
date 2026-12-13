@@ -47,3 +47,11 @@ Script hashes changed and the signed references retain their original pins.
 
 The [shared prefix recheck](research/witness-presence/prefix/README.md)
 adds two to six cycles per case and 16 stack bytes over this predicate.
+
+## Frozen source and SDK replay at 48f9aa41b
+
+The [dual-mode replay](research/dual-sdk/) fixes each package to
+the same source closure as the signed artifact. A lock for the earlier
+source failed with E2610. Regenerating the dependency-free locks once
+and verifying the resulting ELF and metadata in both modes allows
+reproduction without changing the earlier evidence.
