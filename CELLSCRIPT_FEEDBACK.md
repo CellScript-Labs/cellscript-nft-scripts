@@ -55,3 +55,12 @@ the same source closure as the signed artifact. A lock for the earlier
 source failed with E2610. Regenerating the dependency-free locks once
 and verifying the resulting ELF and metadata in both modes allows
 reproduction without changing the earlier evidence.
+
+## Nested presence checks at 96c563732
+
+An imported Boolean presence check introduced a redundant copy when
+its final expression called another helper with several returns.
+Sharing the fresh join slot removed the extra stack allocation.
+The [124-pair replay](research/tail-return/) and two fixed-parent
+series separate intrinsic cost from the effect of a changed class
+code hash on an early rejection.

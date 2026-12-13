@@ -1,0 +1,76 @@
+{
+  "before": {
+    "code": "44835e815fe3cd427b8c288ef2902a3d29bd53aaa7cc2ea60c705362413c612a",
+    "expectedCode": "095b8c0b4e51a45f953acd1fcd1e39489f2675b4bc94e7af27bb38958790e3fc",
+    "pair": {
+      "after": {
+        "code_cell_shannons": 1646900000000,
+        "cycles": 11849,
+        "elf_bytes": 16408,
+        "elf_sha256": "222fbe48ec0cef3e444e6049cdb136dcd91a84874ca943a0031400eb2589db6b",
+        "exit": 14,
+        "instructions": 1021,
+        "script_hash": "1a0e6f46d5575e62834b00444326118806a4ccd973be61bb5c545c30910a2cff",
+        "stack_bytes": 3552,
+        "touched_bytes": 24576,
+        "tx_bytes": 684,
+        "tx_sha256": "e982923e6a27a6e2775d7fa0ff7cd119009cefe4893145847a64d4b9c8c86e59",
+        "whole_cycles": null
+      },
+      "before": {
+        "code_cell_shannons": 1647700000000,
+        "cycles": 11851,
+        "elf_bytes": 16416,
+        "elf_sha256": "6ba87ecc3945bbbd6b0012148776b6a8d25a784510c5b46200186e423da7c000",
+        "exit": 14,
+        "instructions": 1021,
+        "script_hash": "c8e369c551a5c9ccfe56683151c95565152dc693e0a793ba4f0c42a39a7a78e3",
+        "stack_bytes": 3552,
+        "touched_bytes": 24576,
+        "tx_bytes": 684,
+        "tx_sha256": "320c280c31e20d100e725dfe2f7f3753cb830d29fb1deea49379a307720e5241",
+        "whole_cycles": null
+      },
+      "case": "data2-parent",
+      "entry": "nft",
+      "expected": 14
+    }
+  },
+  "after": {
+    "code": "0944bf49850e89a71c53354c1bcc4d8037b4a722770a0fb72020b70249f5e5ec",
+    "expectedCode": "095b8c0b4e51a45f953acd1fcd1e39489f2675b4bc94e7af27bb38958790e3fc",
+    "pair": {
+      "after": {
+        "code_cell_shannons": 1646900000000,
+        "cycles": 11859,
+        "elf_bytes": 16408,
+        "elf_sha256": "222fbe48ec0cef3e444e6049cdb136dcd91a84874ca943a0031400eb2589db6b",
+        "exit": 14,
+        "instructions": 1026,
+        "script_hash": "1a0e6f46d5575e62834b00444326118806a4ccd973be61bb5c545c30910a2cff",
+        "stack_bytes": 3552,
+        "touched_bytes": 24576,
+        "tx_bytes": 684,
+        "tx_sha256": "c4eef09e6067491496a83596d6adb63fbd7ba3693beae93dde931ff05328e402",
+        "whole_cycles": null
+      },
+      "before": {
+        "code_cell_shannons": 1647700000000,
+        "cycles": 11861,
+        "elf_bytes": 16416,
+        "elf_sha256": "6ba87ecc3945bbbd6b0012148776b6a8d25a784510c5b46200186e423da7c000",
+        "exit": 14,
+        "instructions": 1026,
+        "script_hash": "c8e369c551a5c9ccfe56683151c95565152dc693e0a793ba4f0c42a39a7a78e3",
+        "stack_bytes": 3552,
+        "touched_bytes": 24576,
+        "tx_bytes": 684,
+        "tx_sha256": "d181dc18ab60fa938902eba3e53af5088fbeb326c04133efe7bfb493ccc980b7",
+        "whole_cycles": null
+      },
+      "case": "data2-parent",
+      "entry": "nft",
+      "expected": 14
+    }
+  }
+}
