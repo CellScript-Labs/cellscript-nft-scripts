@@ -1,0 +1,41 @@
+[
+  {
+    "entry": "src_contracts.cell-issuer",
+    "sha256": "d96fbdaccb3b62e2940eab07c9a072a8474140b5681b3e134001aba43038d988",
+    "bytes": 16368,
+    "artifact": "cfecb7347d3ca8aef1962eaae587f66057e6202bb4fa0a2528411ed7721ffde0",
+    "sameAsMigration": true,
+    "bytesDelta": 0,
+    "plans": 50,
+    "plan": "6a5edabf08cc052b47714f39ed59d5aa6dffa5522feeb631c76af3c9567f9cba",
+    "sites": [],
+    "passed": 10,
+    "skipped": 2
+  },
+  {
+    "entry": "src_contracts.cell-class",
+    "sha256": "6995180dcaa132483d3647d62177bdfd4e5de08343fa63f8bc6136b69574af6e",
+    "bytes": 11968,
+    "artifact": "44835e815fe3cd427b8c288ef2902a3d29bd53aaa7cc2ea60c705362413c612a",
+    "sameAsMigration": true,
+    "bytesDelta": 0,
+    "plans": 92,
+    "plan": "249662c6d38e3fad1d5d686e18e15c3d9626206782df45bedff95f9d2775a552",
+    "sites": [],
+    "passed": 10,
+    "skipped": 2
+  },
+  {
+    "entry": "src_contracts.cell-nft",
+    "sha256": "6ba87ecc3945bbbd6b0012148776b6a8d25a784510c5b46200186e423da7c000",
+    "bytes": 16416,
+    "artifact": "a6fbf41a5fa6a6beeb87072173511389c43363f38fa5be52098277f91267fe68",
+    "sameAsMigration": true,
+    "bytesDelta": 0,
+    "plans": 117,
+    "plan": "5085bd741fa7f640e511c2d99e9458bc6cbacb7be6f6ee10282d400784069a45",
+    "sites": [],
+    "passed": 10,
+    "skipped": 2
+  }
+]
