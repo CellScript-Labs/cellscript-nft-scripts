@@ -44,3 +44,6 @@ All 124 exit codes and measured stacks agree with the earlier source.
 The NFT artifact grew by eight bytes and 22 cases cost two additional
 cycles each. The per-case zero overhead target remains open. All three
 Script hashes changed and the signed references retain their original pins.
+
+The [shared prefix recheck](research/witness-presence/prefix/README.md)
+adds two to six cycles per case and 16 stack bytes over this predicate.
