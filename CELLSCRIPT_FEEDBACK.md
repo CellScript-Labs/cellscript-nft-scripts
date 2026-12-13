@@ -1,5 +1,9 @@
 # CellScript feedback for Nervina NFT scripts
 
+## Authoring v16 · Migration evidence
+
+All 3 selected entries retained their ELF and EffectFacts digests. Rebuild the package interface, typed evidence and scheduling sidecars together. See the [pinned comparison and reproduction](research/authoring-v16/README.md). The scheduler now requires instance binding. Preserve the historical compiler pin when replaying earlier evidence.
+
 The [compiler pin](compiler.rev) is `1f465296582894c0269e890a6fd05c8f9fc1e1b8` with Rust 1.97.1. Run `./scripts/check.sh` for the [compiler inventory](docs/compiler.json) and [execution ledger](docs/measurements.json).
 
 ## Stack depth on sibling groups · Medium · Performance
