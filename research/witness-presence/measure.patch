@@ -1,0 +1,15 @@
+--- a/tests/paired.rs
++++ b/tests/paired.rs
+@@ -191 +191 @@
+-    json!({"exit":observed.exit_code,"cycles":observed.authoritative_cycles.unwrap(),
++    json!({"instructions":vm.instructions.values().sum::<u64>(),"exit":observed.exit_code,"cycles":observed.authoritative_cycles.unwrap(),
+@@ -214 +214 @@
+-        self.rows.push(json!({"entry":entry,"case":name,"expected":expected,"rust":run(&self.original),"cellscript":run(&self.native)}));
++        self.rows.push(json!({"entry":entry,"case":name,"expected":expected,"before":run(&self.original),"after":run(&self.native)}));
+@@ -403,2 +403,2 @@
+-        original: Programs::load("target/oracle/reference/build/release"),
+-        native: Programs::load("target/artifacts"),
++        original: Programs::load("target/before"),
++        native: Programs::load("target/after"),
+@@ -415 +414,0 @@
+-    assert_eq!(report, fs::read_to_string("docs/measurements.json").unwrap());

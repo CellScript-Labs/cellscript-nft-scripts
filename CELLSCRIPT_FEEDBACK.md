@@ -35,3 +35,12 @@ Building the signed runner with its locked dependencies on `1f465296` also trigg
 ## 0.40 deployment identity · high migration impact
 
 Run [the signed replay](research/current/) on `b52e7e278` and compare with `c4a998a8`. The original signed archive binds a different executable. Keeping that check requires deploying the changed code and signing again. Issuer and class keep their ELF lengths despite new hashes. The NFT program shrinks by 72 bytes. Both modes reconstruct six transactions. Five are committed. The mint attempt still receives exit 14 from the node. Structural admission alone gives no guarantee of a valid mint. Retain the original code references for existing Cells and compare hashes during deployment review.
+
+## Witness presence in the checked byte module
+
+[The VM comparison](research/witness-presence/README.md) at compiler
+3e70e3d45 replaces the manual WitnessArgs code with one imported predicate.
+All 124 exit codes and measured stacks agree with the earlier source.
+The NFT artifact grew by eight bytes and 22 cases cost two additional
+cycles each. The per-case zero overhead target remains open. All three
+Script hashes changed and the signed references retain their original pins.
