@@ -1,5 +1,7 @@
 # Nervina NFT scripts in CellScript
 
+[Signed replay on 0.40](research/checked-v17/) covers 3 entries and 247 proof records in each admission mode. Both modes passed 30 generated SDK tests. The report identifies the programs exercised on a fresh local chain.
+
 **[Signed v16 deployment](research/admission/)** · Both verification modes reproduce the deployed issuer, class and NFT programs. The node committed five native operations and rejected the reconstructed mint with exit 14.
 
 An independent research implementation of [Nervina Labs’ CKB NFT scripts](https://github.com/nervina-labs/ckb-nft-scripts/tree/88caddde5489ce019fab3e5f811eb4f869d7f139), by Dylan Duan and contributors. The Rust reference is `88caddde`, version 0.4.0. The [original license](licenses/Nervina-MIT) and [new code license](LICENSE) are MIT.

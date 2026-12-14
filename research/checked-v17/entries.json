@@ -1,0 +1,56 @@
+[
+  {
+    "path": "src/contracts.cell",
+    "kind": "action",
+    "name": "issuer",
+    "entry": "src_contracts.cell-issuer",
+    "scope": "nft-scripts",
+    "bytes": 16160,
+    "elf": "166fef2eab7728faf4668045a6af7694cf3a707a540b2638d6f4914f285b26cd",
+    "effects": "5941111e1eaca3085b64795fb4917f3628281124751ee69aa6247cf0b2e4f92d",
+    "plans": 45,
+    "proof": "4bfbf1135895d9da428c9938d5eb7aba003c4671ad40307b71b18cef22f242c4",
+    "selectors": "0e9998cf48a1c47d86fe4d30730a05b6e8fef967882586214d599d44f72dff67",
+    "tests": [
+      10,
+      0,
+      2
+    ]
+  },
+  {
+    "path": "src/contracts.cell",
+    "kind": "action",
+    "name": "class",
+    "entry": "src_contracts.cell-class",
+    "scope": "nft-scripts",
+    "bytes": 11336,
+    "elf": "69799952b8beccf0f9d0fc16961a7b8115ac0f0228e25ea8f93156663a898ad9",
+    "effects": "60deba56a19da45a04772f8f87be0c1a4fc78e5b6c4e2061991e56ac5811cf7d",
+    "plans": 81,
+    "proof": "559005137735bffa3da4036a76e71d964caed134d6029e62f9c0c83e107879ce",
+    "selectors": "fde300a581bd079c784fb81f1b9c5ac5ef965a07795bef16c149136756cfdab6",
+    "tests": [
+      10,
+      0,
+      2
+    ]
+  },
+  {
+    "path": "src/contracts.cell",
+    "kind": "action",
+    "name": "nft",
+    "entry": "src_contracts.cell-nft",
+    "scope": "nft-scripts",
+    "bytes": 15016,
+    "elf": "7d95dc857d2b87a029175ed64956c3a42a4a48a26eec99f94458135de5424602",
+    "effects": "376d693a6cd46a758b20ea80eb7f02d7da0ef4ffb4079bf9da7dbe5fddd53cd5",
+    "plans": 121,
+    "proof": "f15552a62c48eb0a811c8f460673a6daf2f21488684148e05a3d76a6c86efb41",
+    "selectors": "f9172cb8dbc2566414881f7aa382d7b1a618c7bde4ad12f0d80a85238cadbbb1",
+    "tests": [
+      10,
+      0,
+      2
+    ]
+  }
+]
