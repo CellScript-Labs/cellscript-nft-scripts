@@ -16,7 +16,7 @@ stage=$(mktemp -d "$repo/target/signed-v16.XXXXXXXX")
 trap 'rm -r -- "$stage"' EXIT
 git -C "$repo" archive "$(cat "$lab/source.rev")" | tar -x -C "$stage"
 cd "$stage"
-ln -s "$repo/.deps" .deps
+"$repo/scripts/study-deps.sh" "$repo"
 test "$(git -C .deps/cellscript rev-parse HEAD)" = "$(cat compiler.rev)"
 export CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-"$repo/target/signed-v16-cargo"}
 export ARTIFACT_DIR="$stage/target/compiled"

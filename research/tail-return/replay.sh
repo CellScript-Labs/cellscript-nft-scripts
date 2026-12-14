@@ -10,7 +10,7 @@ trap 'rm -r -- "$stage"' EXIT
 git -C "$repo" archive "$(cat "$lab/source.rev")" | tar -x -C "$stage"
 cd "$stage"
 git apply --unidiff-zero --whitespace=error-all "$lab/measure.patch"
-ln -s "$repo/.deps" .deps
+"$repo/scripts/study-deps.sh" "$repo"
 export CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-"$repo/target/presence-build"}
 node "$lab/compile.mjs"
 cargo test --locked --test paired -- paired_groups --exact --nocapture | tee test.log

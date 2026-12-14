@@ -33,6 +33,7 @@ fn write(path: &Path, data: &Value) {
 fn stage(path: &Path) {
     fs::create_dir_all(path.join("src")).unwrap();
     fs::copy("src/contracts.cell", path.join("src/main.cell")).unwrap();
+    fs::copy("src/checked.cell", path.join("src/checked.cell")).unwrap();
     for file in ["Cell.toml", "Cell.lock"] {
         fs::copy(Path::new("research/admission/package").join(file), path.join(file)).unwrap();
     }
@@ -77,6 +78,7 @@ fn compile(work: &Path, network: &Value, post: &Value, name: &'static str, index
     let public = fs::read(format!("target/artifacts/{name}-type")).unwrap();
     eprintln!("{name} {} bytes / {}", elf.len(), sha(elf));
     assert_eq!(module.artifact(), elf);
+    assert_eq!(public.as_slice(), elf);
     fs::write(work.join(format!("{name}-type")), elf).unwrap();
     let (chain, genesis) = module.deployment_network();
     assert_eq!(*network, json!({"chain_id":chain,"genesis_hash":genesis}));
@@ -132,7 +134,7 @@ fn compile(work: &Path, network: &Value, post: &Value, name: &'static str, index
 fn main() {
     let work = Path::new("target/nft-review");
     stage(&work.join("package"));
-    let input = fs::read("research/admission/signed.json").unwrap();
+    let input = fs::read("docs/signed.json").unwrap();
     let data: Value = serde_json::from_slice(&input).unwrap();
     let network = &data["network"];
     let arm = &data["cellscript"];
@@ -158,7 +160,7 @@ fn main() {
     let summaries = artifact.iter().map(|a| &a.summary).collect::<Vec<_>>();
     let mut report = json!({"compiler":include_str!("../compiler.rev").trim(),"sdk":include_str!("../sdk.rev").trim(),
         "public_compiler":fs::read_to_string("compiler.rev").unwrap().trim(),"source_sha256":sha(&fs::read("src/contracts.cell").unwrap()),
-        "receipt_sha256":sha(&input),"deployment":post["tx_hash"],"network":network,"artifacts":summaries});
+        "checked_bytes_sha256":sha(&fs::read("src/checked.cell").unwrap()),"receipt_sha256":sha(&input),"deployment":post["tx_hash"],"network":network,"artifacts":summaries});
     report["steps"] = json!(
         ["create", "register", "revise", "retire", "increment", "mint"]
             .map(|name| review(work, arm, network, &artifact, name))

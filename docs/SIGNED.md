@@ -4,11 +4,11 @@ A disposable CKB 0.207.0 node built from [f7fa4436](https://github.com/nervosnet
 
 | Operation | Rust cycles | Public CellScript cycles |
 | --- | ---: | ---: |
-| Create issuer | 1,758,029 | 1,735,194 |
-| Increment issuer and register class | 1,825,962 | 1,771,937 |
-| Transfer class and change renderer | 1,775,518 | 1,773,459 |
-| New owner retires unused class | 1,786,769 | 1,726,248 |
-| Increment issuer set counter | 1,743,120 | 1,738,017 |
+| Create issuer | 1,750,547 | 1,715,532 |
+| Increment issuer and register class | 1,832,422 | 1,784,894 |
+| Transfer class and change renderer | 1,777,202 | 1,762,862 |
+| New owner retires unused class | 1,733,055 | 1,750,700 |
+| Increment issuer set counter | 1,777,287 | 1,743,960 |
 
 These are [recorded whole-transaction dry-run cycles](signed.json), independently matched by local VM replay. They include signature verification. Fresh runs generate different keys, signatures, hashes and cycle totals. The [paired ledger](measurements.json) isolates the program costs.
 

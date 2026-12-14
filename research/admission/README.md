@@ -1,14 +1,14 @@
 # Developer and Architect replay
 
-This separate study uses [compiler c4a998a8](compiler.rev), [a pinned SDK](sdk.rev) and the original [CellScript source](../../src/contracts.cell). It produced three different ELFs from the public build. The [dedicated signed deployment](signed.json) keeps those identities, owner signatures and outpoints separate. Its deployment and all five issuer and class operations committed on a disposable integration node. Seven negative controls failed as expected.
+The [compiler](compiler.rev) and [SDK](sdk.rev) reproduce the [signed deployment](../../docs/signed.json). Both package modes must produce the exact bytes in the file-based build and the deployed code Cells. The evidence includes the shared byte library digest.
 
-| Type | Public ELF bytes | Research ELF bytes | Strict ProofPlan records, public → research | Context reads |
+| Type | Public ELF bytes | Package ELF bytes | Strict ProofPlan records, public → package | Context reads |
 | --- | ---: | ---: | ---: | ---: |
-| Issuer | 16,608 | 16,368 | 48 → 50 | 15 |
-| Class | 12,200 | 11,968 | 103 → 92 | 13 |
-| NFT | 16,752 | 16,488 | 121 → 117 | 16 |
+| Issuer | 16,416 | 16,416 | 45 → 45 | 15 |
+| Class | 11,384 | 11,384 | 81 → 81 | 13 |
+| NFT | 15,136 | 15,136 | 121 → 121 | 16 |
 
-All three retain identical EffectFacts and zero strict issues. Counts reflect the selected builds and metadata schemas. The [public build](../../src/main.rs) selects the entry from a file. The [research build](src/main.rs) compiles a locked package. No single compiler optimization is credited with the difference.
+All three retain identical EffectFacts and zero strict issues. Counts reflect the selected builds and metadata schemas. The [public build](../../src/main.rs) selects the entry from a file. The [research build](src/main.rs) compiles a locked package.
 
 ## Structural and runtime checks
 
@@ -27,11 +27,15 @@ Both modes reconstitute all six signed transaction byte strings and check the na
 
 ## Run
 
-Use Rust 1.97.1, Node.js with built-in TypeScript support (tested with 26.13.1), a checkout containing the compiler research commit, and the pinned ckb-sdk-rust checkout. The development commit may be unavailable from a public clone. This replay is separate from the public compiler CI.
+Use Rust 1.97.1 and Node 22.18 or later from the project root.
 
 ```sh
-research/admission/replay.sh /path/to/CellScript /path/to/ckb-sdk-rust
-CKB_BIN=/path/to/ckb research/admission/replay.sh /path/to/CellScript /path/to/ckb-sdk-rust --fresh
+./scripts/check.sh
+./research/admission/replay.sh
 ```
 
-The script archives the pinned compiler inputs, runs the public signed check, compares the rebuilt ledger and checks all SDKs and signed VM evidence. The optional final step also runs a new disposable node and verifies the resulting transactions. New histories do not replace the reviewed evidence or the source pins. The replay adapts the [iCKB study](https://github.com/CellScript-Labs/cellscript-ickb/tree/main/research/logic-admission) under MIT.
+The script checks both dependency revisions, replays the signed history offline, rebuilds both SDKs per Type and compares the entire evidence file. For a new local node deployment see [the signed run instructions](../../docs/SIGNED.md).
+
+The [earlier admission study](https://github.com/CellScript-Labs/cellscript-nft-scripts/tree/41683330b535d29596b17bfe8e122ba910733e42/research/admission) and the [separately pinned 0.40 trial](../current/) retain their own sources, ledgers and receipts. Use a full Git clone to reproduce those studies. The [earlier development receipt](signed.json) belongs to that archived study.
+
+For the pre-migration experiment alone, run `./scripts/pinned-study.sh /absolute/path/to/CellScript /absolute/path/to/ckb-sdk-rust` with the old compiler object available. It extracts [the original project](translation.rev) in a separate directory.

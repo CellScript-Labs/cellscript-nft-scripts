@@ -12,8 +12,11 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install 1.97.1 --profile minimal --component rustfmt,clippy
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22.18.0"
       - run: ./scripts/check.sh
-      - run: ./scripts/signed.sh
+      - run: ./research/admission/replay.sh
       - run: CARGO_BUILD_JOBS=4 CARGO_PROFILE_DEV_DEBUG=0 cargo clippy --locked --all-targets -- -D warnings
 
   current-admission:

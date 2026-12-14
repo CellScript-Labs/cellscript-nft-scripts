@@ -18,8 +18,7 @@ git cat-file -e "$baseline^{commit}" || { echo 'Use a full Git clone.' >&2; exit
 mkdir "$work/project"
 git archive "$baseline" | tar -xf - -C "$work/project"
 cd "$work/project"
-ln -s "$root/.deps" .deps
-mkdir -p "$root/.deps"
+"$root/scripts/study-deps.sh" "$root"
 lab=research/admission
 unset CARGO_TARGET_DIR NFT_REVIEW NFT_RECEIPT
 if [[ -z ${CKB_SDK_REPO:-} ]]; then

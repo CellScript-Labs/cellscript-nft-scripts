@@ -6,7 +6,7 @@ resolver_model = "single-package-coordinate-v1"
 edition = "2027"
 name = "nervina-collectibles"
 version = "0.1.0"
-source_hash = "29da3308c9ef37f68fbc2327f61086c31bf5ddb96e10f979f895f873d128a680"
+source_hash = "3c7d698fb0d02a4e37421f1a2283bef62f93b42a0193f43315907ca3f5436706"
 compiler_requirement = "=0.33.0-alpha.2"
 resolver_compiler_version = "0.33.0-alpha.2"
 

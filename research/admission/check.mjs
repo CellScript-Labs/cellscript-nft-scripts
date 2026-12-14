@@ -8,9 +8,11 @@ const base = 'target/nft-review'
 const json = file => JSON.parse(readFileSync(file, 'utf8'))
 const sha = path => createHash('sha256').update(readFileSync(path)).digest('hex')
 const ledger = json(base + '/evidence.json')
-const receipts = json('research/admission/signed.json').cellscript
+const receipts = json('docs/signed.json').cellscript
 const baseline = json('docs/compiler.json')
-assert.equal(ledger.receipt_sha256, '0x' + sha('research/admission/signed.json'))
+assert.equal(ledger.receipt_sha256, '0x' + sha('docs/signed.json'))
+assert.equal(ledger.compiler, readFileSync('compiler.rev', 'utf8').trim())
+assert.equal(ledger.checked_bytes_sha256, '0x' + sha('src/checked.cell'))
 assert.equal(ledger.source_sha256, '0x' + sha('src/contracts.cell'))
 assert.deepEqual(ledger.artifacts.map(a => a.name), ['issuer', 'class', 'nft'])
 assert.deepEqual(ledger.steps.map(s => s.step), ['create', 'register', 'revise', 'retire', 'increment', 'mint'])
@@ -20,7 +22,7 @@ for (const [index, artifact] of ledger.artifacts.entries()) {
   assert.equal(artifact.elf_sha256, receipts.code_sha256[index])
   assert.equal(artifact.elf_sha256, '0x' + sha(base + '/' + name + '-type'))
   assert.equal(artifact.public_elf_sha256, '0x' + baseline[index].elf_sha256)
-  assert.notEqual(artifact.public_elf_sha256, artifact.elf_sha256)
+  assert.equal(artifact.public_elf_sha256, artifact.elf_sha256)
   assert.deepEqual(artifact.effects, baseline[index].effects)
   const ordinary = json(base + '/' + name + '-developer.json')
   const independent = json(base + '/' + name + '-architect.json')

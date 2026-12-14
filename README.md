@@ -1,6 +1,6 @@
 # Nervina NFT scripts in CellScript
 
-**[0.40 signed deployment](research/current/)** — Both modes reconstruct six transactions. Five are committed. The mint attempt still receives exit 14 from the node. Structural admission alone gives no guarantee of a valid mint.
+**[Signed v16 deployment](research/admission/)** · Both verification modes reproduce the deployed issuer, class and NFT programs. The node committed five native operations and rejected the reconstructed mint with exit 14.
 
 An independent research implementation of [Nervina Labs’ CKB NFT scripts](https://github.com/nervina-labs/ckb-nft-scripts/tree/88caddde5489ce019fab3e5f811eb4f869d7f139), by Dylan Duan and contributors. The Rust reference is `88caddde`, version 0.4.0. The [original license](licenses/Nervina-MIT) and [new code license](LICENSE) are MIT.
 
@@ -32,12 +32,12 @@ The [signed node experiment](docs/SIGNED.md) committed ten issuer and class oper
 
 ## Reproduce
 
-Use x86-64 Linux, rustup, Git, Bash, GNU coreutils, a C/C++ build toolchain, make, Perl, curl, xz, tar, jq and pkg-config. The initial build downloads pinned inputs. The runner checks the archived Aggron fixture locally.
+Use x86-64 Linux, Node 22.18 or later, rustup, Git, Bash, GNU coreutils, a C/C++ build toolchain, make, Perl, curl, xz, tar, jq and pkg-config. The initial build downloads pinned inputs. The runner checks the archived Aggron fixture locally.
 
 ```sh
 rustup toolchain install 1.97.1 --profile minimal --component rustfmt,clippy
 ./scripts/check.sh
-./scripts/signed.sh
+./research/admission/replay.sh
 CARGO_BUILD_JOBS=4 CARGO_PROFILE_DEV_DEBUG=0 cargo clippy --locked --all-targets -- -D warnings
 ```
 

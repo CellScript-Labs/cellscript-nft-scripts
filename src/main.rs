@@ -78,6 +78,7 @@ fn main() {
         }
         summary.push(json!({"entry":name,"compiler":include_str!("../compiler.rev").trim(),"artifact_metadata_schema":data["artifact_metadata_schema_version"],
             "elf_sha256":hex::encode(Sha256::digest(&program.artifact_bytes)),"elf_bytes":program.artifact_bytes.len(),
+            "checked_bytes_sha256":hex::encode(Sha256::digest(include_bytes!("checked.cell"))),
             "strict_issues":strict.issue_count,"proof_records":program.metadata.runtime.proof_plan.len(),
             "checker_passed":true,"semantic_equivalence_claimed":report.semantic_equivalence_claimed,
             "effects":effects,"direct_group":action["ckb_script_group"]}));

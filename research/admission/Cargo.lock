@@ -834,20 +834,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c3e64b0cc0439b12df2fa678eae89a1c56a529fd067a9115f7827f1fffd22b32"
 
 [[package]]
-name = "nft-admission"
-version = "0.1.0"
-dependencies = [
- "camino",
- "cellscript",
- "cellscript-ckb-adapter",
- "ckb-jsonrpc-types",
- "ckb-types",
- "hex",
- "serde_json",
- "sha2",
-]
-
-[[package]]
 name = "colorchoice"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1901,6 +1887,20 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "tempfile",
+]
+
+[[package]]
+name = "nft-admission"
+version = "0.1.0"
+dependencies = [
+ "camino",
+ "cellscript",
+ "cellscript-ckb-adapter",
+ "ckb-jsonrpc-types",
+ "ckb-types",
+ "hex",
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]

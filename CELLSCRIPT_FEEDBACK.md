@@ -1,10 +1,22 @@
 # CellScript feedback for Nervina NFT scripts
 
-## Authoring v16 · Migration evidence
+## Current build
+
+[Compiler e98a6b3c8](compiler.rev) builds the default [signed evidence](docs/SIGNED.md) and the [Developer and Architect replay](research/admission/). The checks compare the library source against the compiler checkout and record its digest.
+
+## Full Script hashes and witness presence · Fixed on 0.40
+
+A helper with a `cell: SourceView` parameter could read a Type byte but `ckb::cell_type_hash(cell)` failed on 3a591203b with a suggestion to use a schema property. The raw view has no schema. [The fix](https://github.com/CellScript-Labs/CellScript/commit/e98a6b3c80d199c7f690f345ae59c722c020971e) keeps the coordinate through both full hash getters. [The sibling check](src/contracts.cell) now uses one predicate for both directions. The same source passes through the data readers. The witness owner search now delegates to [lock_present](src/checked.cell) and retains exit 40 for malformed neighbors or a missing field.
+
+Run `./scripts/check.sh` for [124 pairs](docs/measurements.json). Against the [previous default](https://github.com/CellScript-Labs/cellscript-nft-scripts/tree/41683330b535d29596b17bfe8e122ba910733e42/docs/measurements.json), the issuer, class and NFT peak stacks fell from 6,832, 7,552 and 8,368 bytes to 3,088, 3,936 and 4,096. The three changes were measured together. All three deployment hashes changed.
+
+## Historical studies
+
+The notes below describe [the earlier release of this experiment](https://github.com/CellScript-Labs/cellscript-nft-scripts/tree/41683330b535d29596b17bfe8e122ba910733e42), including its pinned programs, test runs and open questions. The [v16 syntax comparison](research/authoring-v16/) predates the source changes above.
 
 All 3 selected entries retained their ELF and EffectFacts digests. Rebuild the package interface, typed evidence and scheduling sidecars together. See the [pinned comparison and reproduction](research/authoring-v16/README.md). The scheduler now requires instance binding. Preserve the historical compiler pin when replaying earlier evidence.
 
-The [compiler pin](compiler.rev) is `1f465296582894c0269e890a6fd05c8f9fc1e1b8` with Rust 1.97.1. Run `./scripts/check.sh` for the [compiler inventory](docs/compiler.json) and [execution ledger](docs/measurements.json).
+The [earlier compiler pin](https://github.com/CellScript-Labs/cellscript-nft-scripts/tree/41683330b535d29596b17bfe8e122ba910733e42/compiler.rev) was `1f465296582894c0269e890a6fd05c8f9fc1e1b8` with Rust 1.97.1. Run `./scripts/check.sh` for the [compiler inventory](docs/compiler.json) and [execution ledger](docs/measurements.json).
 
 ## Stack depth on sibling groups · Medium · Performance
 
@@ -24,7 +36,7 @@ Compare `aggron-mint` with `data2-parent`. Both implementations return 0 with th
 
 ## Structural admission and execution · High · Integration guidance
 
-The [research ledger](research/admission/evidence.json) at compiler `c4a998a8` includes a 722-byte signed transaction with class and NFT Type groups. Both modes materialize the exact transaction. Their groups explicitly say `not-executed`. The node and the independent VM reject the parent identity with 14. Reproduce using [the runner](research/admission/README.md). This is the declared boundary of structural checking. Make a separate VM result conspicuous in SDK examples and wallet previews whenever business rules read raw Cells.
+The [research ledger](https://github.com/CellScript-Labs/cellscript-nft-scripts/tree/41683330b535d29596b17bfe8e122ba910733e42/research/admission/evidence.json) at compiler `c4a998a8` includes a 722-byte signed transaction with class and NFT Type groups. Both modes materialize the exact transaction. Their groups explicitly say `not-executed`. The node and the independent VM reject the parent identity with 14. Reproduce using [the runner](research/admission/README.md). This is the declared boundary of structural checking. Make a separate VM result conspicuous in SDK examples and wallet previews whenever business rules read raw Cells.
 
 ## Compiler identity and host dependency · Low · Build guidance
 

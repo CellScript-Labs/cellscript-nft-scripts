@@ -8,7 +8,7 @@ if [[ ! -f target/artifacts/nft-type || ! -f target/oracle/reference/build/relea
   ./scripts/check.sh
 fi
 sha256sum -c scripts/upstream.sha256
-export CARGO_TARGET_DIR="$PWD/target/node"
+unset CARGO_TARGET_DIR
 cargo fmt --manifest-path node/Cargo.toml --check
 unset NFT_REVIEW NFT_RECEIPT
 cargo test --locked --manifest-path node/Cargo.toml
