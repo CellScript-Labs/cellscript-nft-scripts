@@ -1,9 +1,9 @@
 [
   {
     "artifact_metadata_schema": 1,
-    "checked_bytes_sha256": "0dcc5f9f7dd797dfbd162cf40a8d018455122228809c22c8233d09da0a1dd074",
+    "checked_bytes_sha256": "91b5ec17af25f8915b465e2cc97cdfd962c9fae98ceebdc803da3179f6c4e84e",
     "checker_passed": true,
-    "compiler": "e98a6b3c80d199c7f690f345ae59c722c020971e",
+    "compiler": "ff66ab053e07440c522b0b68929be8cb2570d69d",
     "direct_group": {
       "active_script_group": "type-group",
       "cell_dep_sources": [],
@@ -27,8 +27,7 @@
         "GroupOutput",
         "Input",
         "Output",
-        "SourceView",
-        "Witness"
+        "SourceView"
       ],
       "source_encoding": "ckb-source-group-high-bit"
     },
@@ -128,18 +127,18 @@
       "lifecycle_ops": [],
       "process_ops": []
     },
-    "elf_bytes": 16416,
-    "elf_sha256": "c0f6c9681034465845577a24b9e5c4900baa857d49a7e087227eea32471c9541",
+    "elf_bytes": 15952,
+    "elf_sha256": "b9beebb4544266c41797de55989111c9b25c58d3f2bd297a88169f99c078ac62",
     "entry": "issuer",
-    "proof_records": 45,
+    "proof_records": 63,
     "semantic_equivalence_claimed": false,
     "strict_issues": 0
   },
   {
     "artifact_metadata_schema": 1,
-    "checked_bytes_sha256": "0dcc5f9f7dd797dfbd162cf40a8d018455122228809c22c8233d09da0a1dd074",
+    "checked_bytes_sha256": "91b5ec17af25f8915b465e2cc97cdfd962c9fae98ceebdc803da3179f6c4e84e",
     "checker_passed": true,
-    "compiler": "e98a6b3c80d199c7f690f345ae59c722c020971e",
+    "compiler": "ff66ab053e07440c522b0b68929be8cb2570d69d",
     "direct_group": {
       "active_script_group": "type-group",
       "cell_dep_sources": [],
@@ -163,8 +162,7 @@
         "GroupOutput",
         "Input",
         "Output",
-        "SourceView",
-        "Witness"
+        "SourceView"
       ],
       "source_encoding": "ckb-source-group-high-bit"
     },
@@ -252,18 +250,18 @@
       "lifecycle_ops": [],
       "process_ops": []
     },
-    "elf_bytes": 11384,
-    "elf_sha256": "cf3a780178b1e88d3e8271e182ee16dfeb6fbbe20448bc3f2b1d2991d3678359",
+    "elf_bytes": 11280,
+    "elf_sha256": "e71cd5367e482ed8b5d50567ab8c2e9cb5f8aa202c37e0a68ad49351c557a544",
     "entry": "class",
-    "proof_records": 81,
+    "proof_records": 123,
     "semantic_equivalence_claimed": false,
     "strict_issues": 0
   },
   {
     "artifact_metadata_schema": 1,
-    "checked_bytes_sha256": "0dcc5f9f7dd797dfbd162cf40a8d018455122228809c22c8233d09da0a1dd074",
+    "checked_bytes_sha256": "91b5ec17af25f8915b465e2cc97cdfd962c9fae98ceebdc803da3179f6c4e84e",
     "checker_passed": true,
-    "compiler": "e98a6b3c80d199c7f690f345ae59c722c020971e",
+    "compiler": "ff66ab053e07440c522b0b68929be8cb2570d69d",
     "direct_group": {
       "active_script_group": "type-group",
       "cell_dep_sources": [],
@@ -287,8 +285,7 @@
         "GroupOutput",
         "Input",
         "Output",
-        "SourceView",
-        "Witness"
+        "SourceView"
       ],
       "source_encoding": "ckb-source-group-high-bit"
     },
@@ -394,10 +391,10 @@
       "lifecycle_ops": [],
       "process_ops": []
     },
-    "elf_bytes": 15136,
-    "elf_sha256": "63e8e253f863f5058030a9ef845a4d6255bc45031ef86db2fa35e9675117a63e",
+    "elf_bytes": 15232,
+    "elf_sha256": "deee5c851a2a7f5e204bad86b325dacdc095043bb4173d61fddcb50489e01ec0",
     "entry": "nft",
-    "proof_records": 121,
+    "proof_records": 177,
     "semantic_equivalence_claimed": false,
     "strict_issues": 0
   }

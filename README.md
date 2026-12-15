@@ -1,6 +1,8 @@
 # Nervina NFT scripts in CellScript
 
-[Signed replay on 0.40](research/checked-v17/) covers 3 entries and 247 proof records in each admission mode. Both modes passed 30 generated SDK tests. The report identifies the programs exercised on a fresh local chain.
+The default v17 Types use named errors throughout issuer, class and token validation. Batch allocation checks the count before reporting an out-of-order ID. The [paired measurements](docs/VERIFICATION.md) and [signed transactions](docs/SIGNED.md) cover the current compiler pin.
+
+[Earlier signed replay on 0.40](research/checked-v17/) covers 3 entries and 247 proof records in each admission mode. Both modes passed 30 generated SDK tests. The report identifies the programs exercised on a fresh local chain.
 
 **[Signed v16 deployment](research/admission/)** · Both verification modes reproduce the deployed issuer, class and NFT programs. The node committed five native operations and rejected the reconstructed mint with exit 14.
 

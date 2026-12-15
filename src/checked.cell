@@ -12,6 +12,7 @@ pub enum ByteStatus {
 }
 
 const SCRIPT_HEADER: u64 = 53;
+const SCRIPT_WITH_HASH_ARGS: u64 = SCRIPT_HEADER + encoded_size::<Hash>();
 const MAX_ARGS: u64 = 4294967295 - SCRIPT_HEADER;
 
 // A caller can classify one complete Script size with separate errors.
@@ -22,6 +23,16 @@ pub fn script_args_nonempty(total: u64) -> bool {
 
 pub fn script_args_exact(total: u64, width: u64) -> bool {
     return width <= MAX_ARGS && total == SCRIPT_HEADER + width;
+}
+
+// Exact terminal byte reads, relative to the argument payload. The
+// underlying reader checks the end of the same Script on each access.
+pub fn lock_arg_byte(cell: SourceView, offset: u64) -> u64 {
+    return ckb::cell_lock_u8(cell, SCRIPT_HEADER + offset);
+}
+
+pub fn type_arg_byte(cell: SourceView, offset: u64) -> u64 {
+    return ckb::cell_type_u8(cell, SCRIPT_HEADER + offset);
 }
 
 fn exact_args(total: u64, expected: u64) -> ByteStatus {
@@ -62,6 +73,20 @@ pub fn present_type_args_equal(cell: SourceView, digest: [u8; 32], width: u64) -
     return true;
 }
 
+// Prefix comparison for a known Type. The exact getter requires exactly
+// 32 argument bytes. A longer Script can still carry the same prefix.
+pub fn present_type_args_prefix32(cell: SourceView, expected: [u8; 32]) -> bool {
+    let total = ckb::cell_type_size(cell);
+    if total < SCRIPT_WITH_HASH_ARGS { return false; }
+    if total == SCRIPT_WITH_HASH_ARGS {
+        return Hash::from_bytes(ckb::cell_type_args32(cell)) == Hash::from_bytes(expected);
+    }
+    for i in 0..32 {
+        if ckb::cell_type_u8(cell, SCRIPT_HEADER + i) != expected[i] as u64 { return false; }
+    }
+    return true;
+}
+
 // Both Type Scripts must be present. Compare just their arguments, including
 // the empty case. This predicate does not authenticate either Script.
 pub fn same_present_type_args(left: SourceView, right: SourceView) -> bool {
@@ -76,20 +101,36 @@ pub fn same_present_type_args(left: SourceView, right: SourceView) -> bool {
 const TX_HASH_BYTES: u64 = 32;
 const INDEX_BYTES: u64 = 4;
 const OUT_POINT_BYTES: u64 = TX_HASH_BYTES + INDEX_BYTES;
-const LAST_INDEX_BYTE: u64 = SCRIPT_HEADER + OUT_POINT_BYTES - 1;
+
+fn same_tx_hash(cell: SourceView, tx_hash: [u8; 32]) -> bool {
+    for i in 0..TX_HASH_BYTES {
+        if type_arg_byte(cell, i) != tx_hash[i] as u64 { return false; }
+    }
+    return true;
+}
+
+fn same_index(cell: SourceView, index: u32) -> bool {
+    let value = index as u64;
+    for i in 0..INDEX_BYTES {
+        if type_arg_byte(cell, TX_HASH_BYTES + i) != ((value >> (8 * i)) & 255) { return false; }
+    }
+    return true;
+}
 
 // A packed OutPoint is a transaction hash and a little-endian Uint32.
-// Check the entire argument length before reading either field.
 pub fn present_type_args_out_point(cell: SourceView, tx_hash: [u8; 32], index: u32) -> bool {
+    return script_args_exact(ckb::cell_type_size(cell), OUT_POINT_BYTES)
+        && same_tx_hash(cell, tx_hash) && same_index(cell, index);
+}
+
+// Keep the absolute input reads behind their respective guards. Evaluating
+// both as call arguments would read the index even after a hash mismatch.
+pub fn present_type_args_match_input(cell: SourceView, input_index: u64) -> bool {
     if !script_args_exact(ckb::cell_type_size(cell), OUT_POINT_BYTES) { return false; }
-    for i in 0..TX_HASH_BYTES {
-        if ckb::cell_type_u8(cell, SCRIPT_HEADER + i) != tx_hash[i] as u64 { return false; }
-    }
-    let mut value: u64 = 0;
-    for i in 0..INDEX_BYTES {
-        value = value * 256 + ckb::cell_type_u8(cell, LAST_INDEX_BYTE - i);
-    }
-    return value == index as u64;
+    let input = source::input(input_index);
+    let hash = ckb::input_out_point_tx_hash(input);
+    if !same_tx_hash(cell, hash.0) { return false; }
+    return same_index(cell, ckb::input_out_point_index(input));
 }
 
 // A range is relative to one freshly resolved field. It contains no pointer
@@ -197,6 +238,43 @@ pub fn inspect(slot: SourceView, field: ByteField, window: Window) -> ByteStatus
     return frame.status;
 }
 
+pub enum FixedBytes32 {
+    Error(ByteStatus),
+    Value([u8; 32]),
+}
+
+pub struct Read32 {
+    result: FixedBytes32,
+}
+
+// A statically selected Lock never needs a Witness, Type or data read.
+// Keep this property even when the helper is retained across a call.
+pub fn read_lock_args32(slot: SourceView) -> Read32 {
+    let status = lock_args(slot, 32);
+    if status != ByteStatus::Ready {
+        return new Read32 { result: FixedBytes32::Error(status), };
+    }
+    return new Read32 { result: FixedBytes32::Value(ckb::cell_lock_args32(slot)), };
+}
+
+// The caller owns the tagged result. Only the success variant carries
+// data. Keep the source and field together through the exact payload read.
+pub fn read_exact32(slot: SourceView, field: ByteField) -> Read32 {
+    if field == ByteField::LockArgs { return read_lock_args32(slot); }
+    let whole = new Window { region: Region::Complete, length: 32, };
+    let frame = checked(slot, field, whole);
+    if frame.status != ByteStatus::Ready {
+        return new Read32 { result: FixedBytes32::Error(frame.status), };
+    }
+    if field == ByteField::TypeArgs {
+        return new Read32 { result: FixedBytes32::Value(ckb::cell_type_args32(slot)), };
+    }
+    if field == ByteField::Data {
+        return new Read32 { result: FixedBytes32::Value(ckb::cell_data_bytes32(slot, 0)), };
+    }
+    return new Read32 { result: FixedBytes32::Value(witness::bytes32(slot, frame.start)), };
+}
+
 fn raw(slot: SourceView, field: ByteField, pos: u64) -> u64 {
     if field == ByteField::Data { return ckb::cell_data_u8(slot, pos); }
     if field == ByteField::LockArgs { return ckb::cell_lock_u8(slot, pos); }
@@ -223,6 +301,13 @@ pub struct Word {
     result: Number,
 }
 
+// Only Data and the four witness fields reach these exact readers.
+// Script arguments keep their Script source and payload displacement.
+fn little_word(slot: SourceView, field: ByteField, start: u64) -> u64 {
+    if field == ByteField::Data { return ckb::cell_data_u64_le(slot, start); }
+    return witness::u64_le(slot, start);
+}
+
 pub fn read_word(slot: SourceView, field: ByteField, window: Window, offset: u64, width: u64, big_endian: bool) -> Word {
     let frame = checked(slot, field, window);
     if frame.status != ByteStatus::Ready { return new Word { result: Number::Error(frame.status), }; }
@@ -230,10 +315,30 @@ pub fn read_word(slot: SourceView, field: ByteField, window: Window, offset: u64
     if offset > frame.size || width > frame.size - offset {
         return new Word { result: Number::Error(ByteStatus::OutOfBounds), };
     }
+    let start = frame.start + offset;
+    if !big_endian && field != ByteField::LockArgs && field != ByteField::TypeArgs {
+        if width == 4 {
+            let word = if field == ByteField::Data {
+                ckb::cell_data_u32_le(slot, start)
+            } else {
+                witness::u32_le(slot, start)
+            };
+            return new Word { result: Number::Value(word as u128), };
+        }
+        if width == 8 {
+            return new Word { result: Number::Value(little_word(slot, field, start) as u128), };
+        }
+        if width == 16 {
+            // The little-endian byte loop visits the high addresses first.
+            let high = little_word(slot, field, start + 8) as u128;
+            let low = little_word(slot, field, start) as u128;
+            return new Word { result: Number::Value(high * 18446744073709551616 + low), };
+        }
+    }
     let mut value: u128 = 0;
     for i in 0..width {
         let j: u64 = if big_endian { i } else { width - 1 - i };
-        value = value * 256 + (raw(slot, field, frame.start + offset + j) as u128);
+        value = value * 256 + (raw(slot, field, start + j) as u128);
     }
     return new Word { result: Number::Value(value), };
 }

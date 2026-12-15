@@ -3,46 +3,58 @@
 // Each action is selected as a separate, witness-free Type entry.
 module nervina::collectibles;
 
+error NftError {
+    Encoding = 4,
+    IssuerData = 5,
+    IssuerCount = 6,
+    BadArgs = 7,
+    ClassCount = 8,
+    SetCount = 9,
+    IssuerInUse = 10,
+    Version = 11,
+    ClassData = 12,
+    ClassLimit = 13,
+    ClassCells = 14,
+    Issued = 15,
+    ClassImmutable = 16,
+    ClassInUse = 17,
+    ClassId = 18,
+    TokenData = 19,
+    TokenCells = 20,
+    TokenId = 21,
+    ClassPolicy = 22,
+    Characteristic = 23,
+    Configuration = 24,
+    Unclaim = 25,
+    Unlock = 26,
+    ClaimDenied = 27,
+    LockDenied = 28,
+    EarlyTransfer = 29,
+    LateTransfer = 30,
+    ExtLength = 31,
+    ExtPrefix = 32,
+    EarlyBurn = 33,
+    LateBurn = 34,
+    LockedClaim = 35,
+    LockedTransfer = 36,
+    LockedAppend = 37,
+    LockedBurn = 38,
+    LockedChange = 39,
+    NoLockWitness = 40,
+}
+
 use cellscript::checked_bytes::{lock_present, present_type_args_equal, script_args_exact};
 
-pub const ARGS: u64 = 53;   // Molecule Script prefix, including the Bytes count
-pub const ENCODING: u64 = 4;
-pub const ISSUER_DATA: u64 = 5;
-pub const ISSUER_COUNT: u64 = 6;
-pub const BAD_ARGS: u64 = 7;
-pub const CLASS_COUNT: u64 = 8;
-pub const SET_COUNT: u64 = 9;
-pub const ISSUER_IN_USE: u64 = 10;
-pub const VERSION: u64 = 11;
-pub const CLASS_DATA: u64 = 12;
-pub const CLASS_LIMIT: u64 = 13;
-pub const CLASS_CELLS: u64 = 14;
-pub const ISSUED: u64 = 15;
-pub const CLASS_IMMUTABLE: u64 = 16;
-pub const CLASS_IN_USE: u64 = 17;
-pub const CLASS_ID: u64 = 18;
-pub const TOKEN_DATA: u64 = 19;
-pub const TOKEN_CELLS: u64 = 20;
-pub const TOKEN_ID: u64 = 21;
-pub const CLASS_POLICY: u64 = 22;
-pub const CHARACTERISTIC: u64 = 23;
-pub const CONFIGURATION: u64 = 24;
-pub const UNCLAIM: u64 = 25;
-pub const UNLOCK: u64 = 26;
-pub const CLAIM_DENIED: u64 = 27;
-pub const LOCK_DENIED: u64 = 28;
-pub const EARLY_TRANSFER: u64 = 29;
-pub const LATE_TRANSFER: u64 = 30;
-pub const EXT_LENGTH: u64 = 31;
-pub const EXT_PREFIX: u64 = 32;
-pub const EARLY_BURN: u64 = 33;
-pub const LATE_BURN: u64 = 34;
-pub const LOCKED_CLAIM: u64 = 35;
-pub const LOCKED_TRANSFER: u64 = 36;
-pub const LOCKED_APPEND: u64 = 37;
-pub const LOCKED_BURN: u64 = 38;
-pub const LOCKED_CHANGE: u64 = 39;
-pub const NO_LOCK_WITNESS: u64 = 40;
+struct ScriptPrefix has fixed, serializable {
+    total: u32,
+    code_offset: u32,
+    kind_offset: u32,
+    args_offset: u32,
+    code_hash: Hash,
+    hash_type: u8,
+    args_bytes: u32,
+}
+const ARGS: u64 = encoded_size::<ScriptPrefix>();
 
 // Cell positions are absolute. The transaction can contain other script groups.
 fn first_position(old: bool) -> u64 {
@@ -78,15 +90,15 @@ fn span_end(cell: SourceView, pos: u64) -> u64 {
 // The lock group starts at the first input with the same complete Lock.
 // The Type script checks WitnessArgs shape and presence. Lock verification
 // remains the responsibility of the spending Lock.
-fn witness_status(before: u64) -> u64 {
+fn check_witness(before: u64) {
     let owner = ckb::cell_lock_hash(source::input(before));
     for i in 0..(before + 1) {
         if ckb::cell_lock_hash(source::input(i)) == owner {
-            if !lock_present(i) { return NO_LOCK_WITNESS; }
-            return 0;
+            require lock_present(i) else NftError::NoLockWitness;
+            return;
         }
     }
-    return ENCODING;
+    require false else NftError::Encoding;
 }
 
 // Issuer identity commits to all 44 bytes of the first packed CellInput
@@ -110,46 +122,41 @@ fn issuer_id(index: u64) -> bool {
     return present_type_args_equal(source::output_view(index), id, 20);
 }
 
-fn valid_issuer(cell: SourceView) -> u64 {
+fn check_issuer(cell: SourceView) {
     let length = ckb::cell_data_size(cell);
-    if length < 11 { return ISSUER_DATA; }
-    if ckb::cell_data_u8(cell, 0) != 0 { return VERSION; }
-    if span_end(cell, 9) > length { return ISSUER_DATA; }
-    return 0;
+    require length >= 11 else NftError::IssuerData;
+    require ckb::cell_data_u8(cell, 0) == 0 else NftError::Version;
+    require span_end(cell, 9) <= length else NftError::IssuerData;
 }
 
 pub action issuer() -> u64 {
     let ins = ckb::cell_count(source::group_input(0));
     let outs = ckb::cell_count(source::group_output(0));
     if ins == 0 {
-        if !script_args_exact(ckb::cell_type_size(source::group_output(0)), 20) { return BAD_ARGS; }
-        if outs != 1 { return ISSUER_COUNT; }
+        require script_args_exact(ckb::cell_type_size(source::group_output(0)), 20) else NftError::BadArgs;
+        require outs == 1 else NftError::IssuerCount;
         let created = first_position(false);
-        if !issuer_id(created) { return BAD_ARGS; }
-        let error = valid_issuer(source::output_view(created));
-        if error != 0 { return error; }
-        if be32(source::output_view(created), 1) != 0 { return CLASS_COUNT; }
-        if be32(source::output_view(created), 5) != 0 { return SET_COUNT; }
+        require issuer_id(created) else NftError::BadArgs;
+        check_issuer(source::output_view(created));
+        require be32(source::output_view(created), 1) == 0 else NftError::ClassCount;
+        require be32(source::output_view(created), 5) == 0 else NftError::SetCount;
         return 0;
     }
-    if !script_args_exact(ckb::cell_type_size(source::group_input(0)), 20) { return BAD_ARGS; }
-    if ins != 1 || outs > 1 { return ISSUER_COUNT; }
+    require script_args_exact(ckb::cell_type_size(source::group_input(0)), 20) else NftError::BadArgs;
+    require !(ins != 1 || outs > 1) else NftError::IssuerCount;
     let before = first_position(true);
-    let auth = witness_status(before);
-    if auth != 0 { return auth; }
-    let first_error = valid_issuer(source::input_view(before));
-    if first_error != 0 { return first_error; }
+    check_witness(before);
+    check_issuer(source::input_view(before));
     let classes = be32(source::input_view(before), 1);
     let sets = be32(source::input_view(before), 5);
     if outs == 0 {
-        if classes != 0 || sets != 0 { return ISSUER_IN_USE; }
+        require !(classes != 0 || sets != 0) else NftError::IssuerInUse;
         return 0;
     }
     let after = first_position(false);
-    let second_error = valid_issuer(source::output_view(after));
-    if second_error != 0 { return second_error; }
-    if be32(source::output_view(after), 5) < sets { return SET_COUNT; }
-    if be32(source::output_view(after), 1) < classes { return CLASS_COUNT; }
+    check_issuer(source::output_view(after));
+    require be32(source::output_view(after), 5) >= sets else NftError::SetCount;
+    require be32(source::output_view(after), 1) >= classes else NftError::ClassCount;
     return 0;
 }
 // A family consists of sibling scripts under one parent. The exact script
@@ -203,7 +210,7 @@ fn family_outputs(has_input: bool, prefix: u64) -> u64 {
 }
 
 // Creation allocates consecutive big-endian IDs in absolute output order.
-fn allocation(prefix: u64, start: u64, end: u64, count_error: u64, id_error: u64) -> u64 {
+fn allocation(prefix: u64, start: u64, end: u64) {
     let mut ordered = true;
     let mut expected = start;
     let n = ckb::cell_count(source::output(0));
@@ -217,9 +224,13 @@ fn allocation(prefix: u64, start: u64, end: u64, count_error: u64, id_error: u64
             expected += 1;
         }
     }
-    if expected != end { return count_error; }
-    if !ordered { return id_error; }
-    return 0;
+    if prefix == 20 {
+        require expected == end else NftError::ClassCells;
+        require ordered else NftError::ClassId;
+    } else {
+        require expected == end else NftError::TokenCells;
+        require ordered else NftError::TokenId;
+    }
 }
 
 fn issuer_prefix(has_input: bool, identity: Hash) -> bool {
@@ -231,50 +242,47 @@ fn issuer_prefix(has_input: bool, identity: Hash) -> bool {
 }
 
 // A class has three mandatory length-prefixed fields, then an opaque tail.
-fn valid_class(cell: SourceView) -> u64 {
+fn check_class(cell: SourceView) {
     let n = ckb::cell_data_size(cell);
-    if n < 16 { return CLASS_DATA; }
-    if ckb::cell_data_u8(cell, 0) != 0 { return VERSION; }
+    require n >= 16 else NftError::ClassData;
+    require ckb::cell_data_u8(cell, 0) == 0 else NftError::Version;
     let total = be32(cell, 1);
-    if total > 0 && be32(cell, 5) > total { return CLASS_LIMIT; }
+    require !(total > 0 && be32(cell, 5) > total) else NftError::ClassLimit;
     let description = span_end(cell, 10);
-    if description + 2 > n { return CLASS_DATA; }
+    require description + 2 <= n else NftError::ClassData;
     let renderer = span_end(cell, description);
-    if renderer + 2 > n { return CLASS_DATA; }
-    if span_end(cell, renderer) > n { return CLASS_DATA; }
-    return 0;
+    require renderer + 2 <= n else NftError::ClassData;
+    require span_end(cell, renderer) <= n else NftError::ClassData;
 }
 
-fn create_class() -> u64 {
+fn create_class() {
     let created = first_position(false);
-    let error = valid_class(source::output_view(created));
-    if error != 0 { return error; }
-    if be32(source::output_view(created), 5) != 0 { return ISSUED; }
+    check_class(source::output_view(created));
+    require be32(source::output_view(created), 5) == 0 else NftError::Issued;
     let ins = ckb::cell_count(source::input(0));
     let mut parent = ins;
     for i in 0..ins {
         let cell = source::input(i);
         if ckb::cell_has_type(cell) && issuer_prefix(false, ckb::cell_type_hash(cell)) {
-            if parent != ins { return ISSUER_COUNT; }
+            require parent == ins else NftError::IssuerCount;
             parent = i;
         }
     }
-    if parent == ins { return ISSUER_COUNT; }
-    let input_error = valid_issuer(source::input_view(parent));
-    if input_error != 0 { return input_error; }
+    require parent != ins else NftError::IssuerCount;
+    check_issuer(source::input_view(parent));
     let start = be32(source::input_view(parent), 1);
     let outs = ckb::cell_count(source::output(0));
     for i in 0..outs {
         let cell = source::output(i);
         if ckb::cell_has_type(cell) && issuer_prefix(false, ckb::cell_type_hash(cell)) {
-            let output_error = valid_issuer(source::output_view(i));
-            if output_error != 0 { return output_error; }
+            check_issuer(source::output_view(i));
             let end = be32(source::output_view(i), 1);
-            if end <= start { return CLASS_COUNT; }
-            return allocation(20, start, end, CLASS_CELLS, CLASS_ID);
+            require end > start else NftError::ClassCount;
+            allocation(20, start, end);
+            return;
         }
     }
-    return ISSUER_DATA;
+    require false else NftError::IssuerData;
 }
 
 fn same_bytes(before: u64, after: u64, start: u64, end: u64) -> bool {
@@ -292,31 +300,28 @@ fn same_bytes(before: u64, after: u64, start: u64, end: u64) -> bool {
 
 pub action class() -> u64 {
     let has_input = ckb::cell_count(source::group_input(0)) > 0;
-    if !correct_width(has_input, 24) { return BAD_ARGS; }
+    require correct_width(has_input, 24) else NftError::BadArgs;
     let ins = family_inputs(has_input, 20);
-    if ins == 0 { return create_class(); }
+    if ins == 0 { create_class(); return 0; }
     let outs = family_outputs(has_input, 20);
-    if outs > 0 && ins != outs { return CLASS_CELLS; }
-    if !has_input { return ENCODING; }
+    require !(outs > 0 && ins != outs) else NftError::ClassCells;
+    require has_input else NftError::Encoding;
     let before = first_position(true);
-    let auth = witness_status(before);
-    if auth != 0 { return auth; }
-    let input_error = valid_class(source::input_view(before));
-    if input_error != 0 { return input_error; }
+    check_witness(before);
+    check_class(source::input_view(before));
     let issued = be32(source::input_view(before), 5);
     if outs == 0 {
-        if issued != 0 { return CLASS_IN_USE; }
+        require issued == 0 else NftError::ClassInUse;
         return 0;
     }
-    if ckb::cell_count(source::group_output(0)) == 0 { return CLASS_DATA; }
+    require ckb::cell_count(source::group_output(0)) != 0 else NftError::ClassData;
     let after = first_position(false);
-    let output_error = valid_class(source::output_view(after));
-    if output_error != 0 { return output_error; }
-    if be32(source::output_view(after), 5) < issued { return ISSUED; }
-    if be32(source::input_view(before), 1) != be32(source::output_view(after), 1) { return CLASS_IMMUTABLE; }
+    check_class(source::output_view(after));
+    require be32(source::output_view(after), 5) >= issued else NftError::Issued;
+    require be32(source::input_view(before), 1) == be32(source::output_view(after), 1) else NftError::ClassImmutable;
     let renderer = span_end(source::input_view(before), span_end(source::input_view(before), 10));
-    if renderer != span_end(source::output_view(after), span_end(source::output_view(after), 10)) { return CLASS_IMMUTABLE; }
-    if !same_bytes(before, after, 9, renderer) { return CLASS_IMMUTABLE; }
+    require renderer == span_end(source::output_view(after), span_end(source::output_view(after), 10)) else NftError::ClassImmutable;
+    require same_bytes(before, after, 9, renderer) else NftError::ClassImmutable;
     return 0;
 }
 // The external class contract in the pinned helper is identified by its
@@ -335,40 +340,37 @@ fn is_parent(cell: SourceView) -> bool {
     return true;
 }
 
-fn valid_token(cell: SourceView) -> u64 {
-    if ckb::cell_data_size(cell) < 11 { return TOKEN_DATA; }
-    if ckb::cell_data_u8(cell, 0) != 0 { return VERSION; }
-    return 0;
+fn check_token(cell: SourceView) {
+    require ckb::cell_data_size(cell) >= 11 else NftError::TokenData;
+    require ckb::cell_data_u8(cell, 0) == 0 else NftError::Version;
 }
 
-fn mint() -> u64 {
+fn mint() {
     let ins = ckb::cell_count(source::input(0));
     let mut parent = ins;
     for i in 0..ins {
         if is_parent(source::input_view(i)) {
-            if parent != ins { return CLASS_CELLS; }
+            require parent == ins else NftError::ClassCells;
             parent = i;
         }
     }
-    if parent == ins { return CLASS_CELLS; }
-    let input_error = valid_class(source::input_view(parent));
-    if input_error != 0 { return input_error; }
+    require parent != ins else NftError::ClassCells;
+    check_class(source::input_view(parent));
     let start = be32(source::input_view(parent), 5);
     let outs = ckb::cell_count(source::output(0));
     for i in 0..outs {
         if is_parent(source::output_view(i)) {
-            let output_error = valid_class(source::output_view(i));
-            if output_error != 0 { return output_error; }
+            check_class(source::output_view(i));
             let end = be32(source::output_view(i), 5);
-            if end <= start { return ISSUED; }
+            require end > start else NftError::Issued;
             let created = first_position(false);
-            let error = valid_token(source::output_view(created));
-            if error != 0 { return error; }
-            if ckb::cell_data_u8(source::output_view(created), 9) != ckb::cell_data_u8(source::input_view(parent), 9) { return CLASS_POLICY; }
-            return allocation(24, start, end, TOKEN_CELLS, TOKEN_ID);
+            check_token(source::output_view(created));
+            require ckb::cell_data_u8(source::output_view(created), 9) == ckb::cell_data_u8(source::input_view(parent), 9) else NftError::ClassPolicy;
+            allocation(24, start, end);
+            return;
         }
     }
-    return CLASS_DATA;
+    require false else NftError::ClassData;
 }
 
 // Approval is positional. The first dependency must have the Lock of
@@ -386,51 +388,47 @@ fn approved() -> bool {
     return true;
 }
 
-fn burn(before: u64) -> u64 {
-    if approved() { return 0; }
-    let input_error = valid_token(source::input_view(before));
-    if input_error != 0 { return input_error; }
+fn burn(before: u64) {
+    if approved() { return; }
+    check_token(source::input_view(before));
     let policy = ckb::cell_data_u8(source::input_view(before), 9);
     let state = ckb::cell_data_u8(source::input_view(before), 10);
-    if (state & 2) != 0 { return LOCKED_BURN; }
+    require (state & 2) == 0 else NftError::LockedBurn;
     if (state & 1) == 0 {
-        if (policy & 64) != 0 { return EARLY_BURN; }
+        require (policy & 64) == 0 else NftError::EarlyBurn;
     } else {
-        if (policy & 128) != 0 { return LATE_BURN; }
+        require (policy & 128) == 0 else NftError::LateBurn;
     }
-    return 0;
 }
 
-fn update_token(before: u64, after: u64) -> u64 {
-    let input_error = valid_token(source::input_view(before));
-    if input_error != 0 { return input_error; }
-    let output_error = valid_token(source::output_view(after));
-    if output_error != 0 { return output_error; }
+fn update_token(before: u64, after: u64) {
+    check_token(source::input_view(before));
+    check_token(source::output_view(after));
     let policy = ckb::cell_data_u8(source::input_view(before), 9);
     let state = ckb::cell_data_u8(source::input_view(before), 10);
     let claimed = (state & 1) != 0;
     let locked = (state & 2) != 0;
     if !same_bytes(before, after, 1, 9) {
-        if (policy & 8) != 0 { return CHARACTERISTIC; }
-        if locked { return LOCKED_CHANGE; }
+        require (policy & 8) == 0 else NftError::Characteristic;
+        require !locked else NftError::LockedChange;
     }
-    if policy != ckb::cell_data_u8(source::output_view(after), 9) { return CONFIGURATION; }
+    require policy == ckb::cell_data_u8(source::output_view(after), 9) else NftError::Configuration;
     if !approved() {
         let next_state = ckb::cell_data_u8(source::output_view(after), 10);
         let next_claimed = (next_state & 1) != 0;
         let next_locked = (next_state & 2) != 0;
         if !claimed && next_claimed {
-            if locked { return LOCKED_CLAIM; }
-            if (policy & 1) != 0 { return CLAIM_DENIED; }
+            require !locked else NftError::LockedClaim;
+            require (policy & 1) == 0 else NftError::ClaimDenied;
         }
-        if claimed && !next_claimed { return UNCLAIM; }
-        if !locked && next_locked && (policy & 2) != 0 { return LOCK_DENIED; }
-        if locked && !next_locked { return UNLOCK; }
+        require !(claimed && !next_claimed) else NftError::Unclaim;
+        require !(!locked && next_locked && (policy & 2) != 0) else NftError::LockDenied;
+        require !(locked && !next_locked) else NftError::Unlock;
     }
     if ckb::cell_lock_hash(source::input(before)) != ckb::cell_lock_hash(source::output(after)) {
-        if locked { return LOCKED_TRANSFER; }
-        if !claimed && (policy & 16) != 0 { return EARLY_TRANSFER; }
-        if claimed && (policy & 32) != 0 { return LATE_TRANSFER; }
+        require !locked else NftError::LockedTransfer;
+        require !(!claimed && (policy & 16) != 0) else NftError::EarlyTransfer;
+        require !(claimed && (policy & 32) != 0) else NftError::LateTransfer;
     }
 
     let original = ckb::cell_data_size(source::input_view(before));
@@ -438,27 +436,26 @@ fn update_token(before: u64, after: u64) -> u64 {
     // The pinned validator permits same-length replacements when bit 2
     // is set. With bit 2 clear, the old suffix must be a prefix of the new.
     if (policy & 4) != 0 {
-        if original != updated { return EXT_LENGTH; }
-        return 0;
+        require original == updated else NftError::ExtLength;
+        return;
     }
-    if updated < original { return EXT_LENGTH; }
-    if !same_bytes(before, after, 11, original) { return EXT_PREFIX; }
-    if updated > original && locked { return LOCKED_APPEND; }
-    return 0;
+    require updated >= original else NftError::ExtLength;
+    require same_bytes(before, after, 11, original) else NftError::ExtPrefix;
+    require !(updated > original && locked) else NftError::LockedAppend;
 }
 
 pub action nft() -> u64 {
     let has_input = ckb::cell_count(source::group_input(0)) > 0;
-    if !correct_width(has_input, 28) { return BAD_ARGS; }
+    require correct_width(has_input, 28) else NftError::BadArgs;
     let ins = family_inputs(has_input, 24);
-    if ins == 0 { return mint(); }
+    if ins == 0 { mint(); return 0; }
     let outs = family_outputs(has_input, 24);
-    if outs > 0 && ins != outs { return TOKEN_CELLS; }
-    if !has_input { return ENCODING; }
+    require !(outs > 0 && ins != outs) else NftError::TokenCells;
+    require has_input else NftError::Encoding;
     let before = first_position(true);
-    let auth = witness_status(before);
-    if auth != 0 { return auth; }
-    if outs == 0 { return burn(before); }
-    if ckb::cell_count(source::group_output(0)) == 0 { return TOKEN_DATA; }
-    return update_token(before, first_position(false));
+    check_witness(before);
+    if outs == 0 { burn(before); return 0; }
+    require ckb::cell_count(source::group_output(0)) != 0 else NftError::TokenData;
+    update_token(before, first_position(false));
+    return 0;
 }
